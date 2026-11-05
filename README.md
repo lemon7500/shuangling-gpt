@@ -4,12 +4,12 @@
   <p>陪你思考、等你回答，也陪你安静工作。</p>
   <p>Windows 桌宠 × Codex 本地插件 × 任务与用量面板</p>
   <p><a href="README.md">简体中文</a> · <a href="docs/i18n/README.zh-TW.md">繁體中文</a> · <a href="docs/i18n/README.en.md">English</a></p>
-  <p><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-8B73A6" /> <img alt="Version 1.9.1" src="https://img.shields.io/badge/version-1.9.1-8B73A6" /> <a href="LICENSE"><img alt="Code license MIT" src="https://img.shields.io/badge/code-MIT-8B73A6" /></a> <a href="https://github.com/lemon7500/shuangling-gpt/actions/workflows/windows.yml"><img alt="Windows source check" src="https://github.com/lemon7500/shuangling-gpt/actions/workflows/windows.yml/badge.svg" /></a></p>
+  <p><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-8B73A6" /> <img alt="Version 1.9.2" src="https://img.shields.io/badge/version-1.9.2-8B73A6" /> <a href="LICENSE"><img alt="Code license MIT" src="https://img.shields.io/badge/code-MIT-8B73A6" /></a> <a href="https://github.com/lemon7500/shuangling-gpt/actions/workflows/windows.yml"><img alt="Windows source check" src="https://github.com/lemon7500/shuangling-gpt/actions/workflows/windows.yml/badge.svg" /></a></p>
 </div>
 
 霜铃是一只银白卷发、淡紫双翼的 Q 版龙女桌宠。她通过本地 Codex 插件跟随整个应用的任务状态，提供角色动画、拖拽与抛出交互，以及霜白淡紫的右键控制卡片。
 
-**1.9.1：**提示气泡采用霜白淡紫的纸卡边框，面板与小工具统一线条图标；提示及短标签使用离线随附的霞鹜文楷 1.530，兼容简体、繁体和英语。每种语言提供六条完成短句，依次轮换、不紧邻重复；只提示已确认的本轮结束。修复专注、手记、书签首次点击不显示的问题；点按霜铃即时轻轻回弹，保留较长陪伴动作的原有节奏。沿用现有动画与个人数据。见[本版三语发布说明](docs/releases/v1.9.1.md)。
+**1.9.2：**提示气泡整体更紧凑，缩小卡片宽度、内边距和装饰，并略微缩小文字。修复小尺寸角色和屏幕边缘长句被裁切的问题：根据可用空间换行，必要时仅对当前提示临时调整字号；切换短句或用量气泡时恢复字号，用量信息仍保留完整布局。继续支持简体、繁体和英语，沿用现有设置、字体、图标、完成文案与全部动画。见[本版三语发布说明](docs/releases/v1.9.2.md)。
 
 **已有陪伴功能（1.9.0 起）：**自主陪伴、专注与休息、霜境手记、书签联动的「我们的日常」，以及托起、持续拖动和放下的动作。Windows 免安装包提供 12 个可用动作，包含已接纳的「翻看见闻」10 秒暂定版，并保留思考、检查和等待的旧版供点击时随机选播。使用现有素材改善播放与衔接，复用有界画面缓存以减少反复分配；仍可能有零星单帧丢失，不保证所有机器上零丢帧。使用方式见[霜白小工具（三语）](docs/COMPANION-DESK.md)。
 
@@ -70,7 +70,7 @@
 
 **需要 Windows 10/11 x64 和已安装的 Codex 桌面版。** 免安装包已包含 Node、Electron、桌宠宿主、窗口观察器和运行依赖，无需安装 Node/npm 或自行编译。当前通过 GitHub 下载及本地插件安装，不是官方插件商店项目；不支持 macOS、Linux 或 Windows ARM。
 
-1. 下载 **[Windows x64 免安装包](https://github.com/lemon7500/shuangling-gpt/releases/download/v1.9.1/shuangling-gpt-1.9.1-windows-x64.zip)**（`shuangling-gpt-1.9.1-windows-x64.zip`）。[查看 Release 与附件](https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.9.1)。请勿将 GitHub 的 **Source code** 压缩包当作免安装包。
+1. 下载 **[Windows x64 免安装包](https://github.com/lemon7500/shuangling-gpt/releases/download/v1.9.2/shuangling-gpt-1.9.2-windows-x64.zip)**（`shuangling-gpt-1.9.2-windows-x64.zip`）。[查看 Release 与附件](https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.9.2)。请勿将 GitHub 的 **Source code** 压缩包当作免安装包。
 2. **完整解压**到一个固定、当前用户可写的目录。不要直接在 ZIP 中运行；中文和空格路径均可，安装后请保留此目录。
 3. 双击解压后根目录的 **`安装Codex插件.vbs`**，然后确认 Codex 插件列表中的 **霜铃 GPT** 已启用。安装使用当前 Windows 用户，无需管理员身份；若本机策略阻止登录任务登记，仍可手动启动霜铃。
 4. **完整关闭所有 Codex 窗口并重新打开，无需发消息或手动调用工具。** 右键霜铃打开「总览」，在用量区选择本机聊天；在「设置」调整「随 Codex 自动启动」。

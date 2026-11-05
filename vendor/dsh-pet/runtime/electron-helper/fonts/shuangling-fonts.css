@@ -22,7 +22,7 @@
 .desk :is(.timer-value, .timer-digits) {
   font-variant-numeric: tabular-nums;
 }
-/* The narrow side card at the smallest pet size retains 15px glyphs;
+/* The narrow side card at the smallest pet size retains readable glyphs;
    tighter leading keeps a full notice inside the existing transparent window. */
 html.shuangling-profile .pet-bubble.is-shuangling-note.is-compact-note {
   line-height: 1.35;

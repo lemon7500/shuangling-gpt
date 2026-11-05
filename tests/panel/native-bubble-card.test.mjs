@@ -115,3 +115,43 @@ test('card integration leaves media/window dimensions and pointer registration t
   assert.match(html, /fonts\/shuangling-fonts\.css/);
   assert.ok(!/setBounds|fetch\(|petBridge|writeFile|localStorage/.test(source('shuangling-bubble.js')));
 });
+
+test('a long corner note fits locally and restores its font for the next short note and quota', () => {
+  let long = true;
+  const classes = new Set(), attributes = {};
+  const style = {
+    setProperty(name, value) { if (value === '') delete this[name]; else this[name] = value; },
+    removeProperty(name) { delete this[name]; },
+  };
+  const element = {
+    style,
+    classList: { contains: name => classes.has(name), remove: name => classes.delete(name), toggle(name, on) { if (on) classes.add(name); else classes.delete(name); } },
+    setAttribute(name, value) { attributes[name] = value; }, removeAttribute(name) { delete attributes[name]; },
+    get offsetWidth() { return Math.min(114, Number.parseFloat(style.maxWidth)); },
+    // The native renderer regression measured a 169px note in a 143px slot.
+    // A layout double only models its reflow; the native suite checks glyphs.
+    get offsetHeight() { return !long ? 40 : Number.parseFloat(style['--shuangling-note-fit-font'] || '14') <= 12 ? 130 : 169; },
+  };
+  const context = vm.createContext({ SHUANGLING_PROFILE: true,
+    getComputedStyle: () => ({ fontSize: style['--shuangling-note-fit-font'] || '14px' }),
+    window: { document: { documentElement: { classList: { add() {} } } } },
+  });
+  vm.runInContext(source('shuangling-bubble.js'), context);
+  const api = context.window.ShuanglingBubble;
+  const bounds = { x: 130, y: 100, w: 190, h: 157.5 };
+  const sprite = { size: 160, margin: { l: 80, t: 80 }, hitRect: { x: 50, y: 20, w: 60, h: 72 },
+    pos: { x: 10, y: 20 }, bubble: element, visibleClampRect: () => bounds };
+  const geometry = JSON.stringify([sprite.size, sprite.margin, sprite.hitRect, sprite.pos]);
+  api.decorate(sprite, 'whisper');
+  assert.equal(style['--shuangling-note-fit-font'], '12.00px');
+  assert.ok(Number.parseFloat(style.top) + sprite.margin.t + element.offsetHeight <= bounds.y + bounds.h);
+  long = false; api.decorate(sprite, 'whisper');
+  assert.equal(style['--shuangling-note-fit-font'], undefined, 'short notes regain their normal size');
+  long = true; api.decorate(sprite, 'whisper');
+  assert.ok(style['--shuangling-note-fit-font']);
+  api.decorate(sprite, 'balance');
+  assert.equal(style['--shuangling-note-fit-font'], undefined, 'quota never inherits fitted note text');
+  assert.equal(style.maxWidth, '');
+  assert.equal(classes.has('is-shuangling-note'), false);
+  assert.equal(JSON.stringify([sprite.size, sprite.margin, sprite.hitRect, sprite.pos]), geometry);
+});

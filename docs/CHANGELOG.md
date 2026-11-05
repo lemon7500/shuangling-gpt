@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.9.2 — Compact captions and long-notice layout (2026-11-05)
+
+### 简体中文
+
+- 缩小提示纸卡的宽度、内边距、雪花印记与圆角，并略微缩小文字；保留现有字体、霜白淡紫配色和完成文案。
+- 长句按可用空间换行；小尺寸角色或屏幕边缘空间不足时，仅临时调整当前提示字号并重新定位，修复长提示的裁切问题，不改变角色窗口或个人字号设置。
+- 切换到短提示或用量气泡时还原临时字号，用量信息保留原有完整布局。简体、繁体和英语沿用相同规则。
+- 保留中文双击安装入口的原始编码，防止源码导出时换行转换损坏。
+- 保留现有设置、语言、所选用量聊天、手记、日常、书签与全部动画文件；不新增生成素材。代码 MIT、字体 OFL-1.1 与 @ZipZipPipe 原参考图衍生美术的非商业许可分别保留。
+
+### 繁體中文
+
+- 縮小提示紙卡的寬度、內距、雪花印記與圓角，並略微縮小文字；保留既有字型、霜白淡紫配色及完成文案。
+- 長句依可用空間換行；小尺寸角色或螢幕邊緣空間不足時，僅暫時調整目前提示字級並重新定位，修復長提示的裁切問題，不改變角色視窗或個人字級設定。
+- 切換至短提示或用量氣泡時還原暫時字級，用量資訊保留原有完整版面。簡體、繁體及英語沿用相同規則。
+- 保留中文雙擊安裝入口的原始編碼，避免匯出原始碼時的換行轉換造成損壞。
+- 保留既有設定、語言、所選用量聊天、手記、日常、書籤與全部動畫檔案，不新增生成素材。程式碼 MIT、字型 OFL-1.1 與 @ZipZipPipe 原參考圖衍生美術的非商業許可分別保留。
+
+### English
+
+- Reduce caption-card width, padding, snowflake decoration, corner radius and text size while retaining the existing font, frost-white and lilac palette, and completion lines.
+- Wrap long notices within the available space. When space is tight around a small character or screen edge, temporarily adjust only the current notice's text size and reposition it, fixing clipping in supported notices without changing the character window or personal font preferences.
+- Clear the temporary text size when switching to a short notice or usage bubble. Keep the usage bubble's complete layout and use the same rules for Simplified Chinese, Traditional Chinese and English.
+- Preserve the Chinese double-click installer's original encoding so line-ending conversion during source export cannot corrupt it.
+- Preserve preferences, language, selected usage chat, journals, shared days, bookmarks and every animation file. No new generated media is included. Retain MIT for code, OFL-1.1 for fonts and the separate noncommercial permission for artwork adapted from @ZipZipPipe's original reference.
+
+See the [trilingual release notes](releases/v1.9.2.md) for installation, migration and credits.
+
 ## 1.9.1 — Frost note cards, WenKai and consistent icons (2026-10-31)
 
 ### 简体中文

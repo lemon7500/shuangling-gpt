@@ -1,19 +1,19 @@
 /* Only the Shuangling desktop profile uses the frost-library note card. */
 html.shuangling-profile .pet-bubble.is-shuangling-note {
-  --f: max(15px, var(--dsh-pet-font-bubble, 15px));
+  --f: max(14px, calc(var(--dsh-pet-font-bubble, 15px) * .92));
   box-sizing: border-box;
   width: max-content;
   min-width: 0;
-  max-width: 280px;
-  padding: 10px 14px 10px 36px;
+  max-width: 260px;
+  padding: 8px 12px 8px 32px;
   border: 1px solid #b5a1c9;
-  border-radius: 12px;
+  border-radius: 10px;
   background: #f9f7fc;
   color: #342d40;
   font-family: var(--shuangling-font-family, "Microsoft YaHei UI", "Microsoft JhengHei UI", "Segoe UI", sans-serif);
-  font-size: var(--f);
+  font-size: var(--shuangling-note-fit-font, var(--f));
   font-weight: 400;
-  line-height: 1.55;
+  line-height: 1.5;
   letter-spacing: .015em;
   box-shadow: 0 3px 12px rgba(74, 53, 96, .12), 0 1px 3px rgba(74, 53, 96, .05);
   white-space: normal;
@@ -24,10 +24,10 @@ html.shuangling-profile .pet-bubble.is-shuangling-note {
 html.shuangling-profile .pet-bubble.is-shuangling-note::before {
   content: "";
   position: absolute;
-  top: 13px;
-  left: 12px;
-  width: 15px;
-  height: 15px;
+  top: 11px;
+  left: 10px;
+  width: 13px;
+  height: 13px;
   background: #8b73a6;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 2v16M3.1 6l13.8 8M3.1 14l13.8-8M7.5 3.5 10 6l2.5-2.5M7.5 16.5 10 14l2.5 2.5M3.2 8.9l3.4-.9-.9-3.4M16.8 11.1l-3.4.9.9 3.4M5.7 15.4l.9-3.4-3.4-.9M14.3 4.6l-.9 3.4 3.4.9'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 2v16M3.1 6l13.8 8M3.1 14l13.8-8M7.5 3.5 10 6l2.5-2.5M7.5 16.5 10 14l2.5 2.5M3.2 8.9l3.4-.9-.9-3.4M16.8 11.1l-3.4.9.9 3.4M5.7 15.4l.9-3.4-3.4-.9M14.3 4.6l-.9 3.4 3.4.9'/%3E%3C/svg%3E") center / contain no-repeat;

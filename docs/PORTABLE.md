@@ -1,4 +1,4 @@
-# 霜铃 GPT 1.9.1 · Portable guide
+# 霜铃 GPT 1.9.2 · Portable guide
 
 [简体中文](#简体中文) · [繁體中文](#繁體中文) · [English](#english)
 
@@ -6,9 +6,9 @@
 
 需要 **Windows 10/11 x64**。Codex 插件与自动启停需要已安装的 Codex 桌面版；不支持 macOS、Linux 或 Windows ARM。
 
-1.9.1 更新霜白纸卡气泡、霞鹜文楷 1.530、三语完成短句轮换和统一线条图标。沿用 1.9.0 的 12 个动作与全部动画文件，以及自主陪伴、专注、手记、书签和「我们的日常」；「翻看见闻」仍为已接纳的 10 秒暂定版。完整用法见[霜白小工具（三语）](COMPANION-DESK.md)及[本版发布说明](releases/v1.9.1.md)。
+1.9.2 缩小提示气泡，并修复小尺寸角色和屏幕边缘长句裁切。提示按可用空间换行，必要时仅临时调整当前提示的字号，切换内容后恢复；用量气泡保持完整布局。沿用现有设置、三语界面、字体、12 个动作及全部动画文件，以及自主陪伴、专注、手记、书签和「我们的日常」；「翻看见闻」仍为已接纳的 10 秒暂定版。完整用法见[霜白小工具（三语）](COMPANION-DESK.md)及[本版发布说明](releases/v1.9.2.md)。
 
-1. 从 [v1.9.1 Release](https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.9.1) 下载 [shuangling-gpt-1.9.1-windows-x64.zip](https://github.com/lemon7500/shuangling-gpt/releases/download/v1.9.1/shuangling-gpt-1.9.1-windows-x64.zip)。不要下载 Source code 代替。
+1. 从 [v1.9.2 Release](https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.9.2) 下载 [shuangling-gpt-1.9.2-windows-x64.zip](https://github.com/lemon7500/shuangling-gpt/releases/download/v1.9.2/shuangling-gpt-1.9.2-windows-x64.zip)。不要下载 Source code 代替。
 2. 完整解压到固定、当前用户可写的目录，不要在 ZIP 中运行。
 3. 双击根目录 **`安装Codex插件.vbs`**，确认 Codex 中的霜铃 GPT 插件已启用。
 4. 完整关闭所有 Codex 窗口并重新打开，无需发送消息。右键霜铃可查看任务、选择用量聊天或调整设置。
@@ -29,9 +29,9 @@
 
 需要 **Windows 10/11 x64**。Codex 外掛程式與自動啟停需要已安裝的 Codex 桌面版；不支援 macOS、Linux 或 Windows ARM。
 
-1.9.1 更新霜白紙卡氣泡、霞鶩文楷 1.530、三語完成短句輪替及統一線條圖示。沿用 1.9.0 的 12 個動作與全部動畫檔案，以及自主陪伴、專注、手記、書籤和「我們的日常」；「翻看見聞」仍為已接納的 10 秒暫定版。完整用法見[霜白小工具（三語）](COMPANION-DESK.md)及[本版發布說明](releases/v1.9.1.md)。
+1.9.2 縮小提示氣泡，並修復小尺寸角色及螢幕邊緣長句遭裁切的問題。提示依可用空間換行，必要時僅暫時調整目前提示的字級，切換內容後還原；用量氣泡維持完整版面。沿用既有設定、三語介面、字型、12 個動作及全部動畫檔案，以及自主陪伴、專注、手記、書籤和「我們的日常」；「翻看見聞」仍為已接納的 10 秒暫定版。完整用法見[霜白小工具（三語）](COMPANION-DESK.md)及[本版發布說明](releases/v1.9.2.md)。
 
-1. 從 [v1.9.1 Release](https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.9.1) 下載 [shuangling-gpt-1.9.1-windows-x64.zip](https://github.com/lemon7500/shuangling-gpt/releases/download/v1.9.1/shuangling-gpt-1.9.1-windows-x64.zip)。請勿以 Source code 取代。
+1. 從 [v1.9.2 Release](https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.9.2) 下載 [shuangling-gpt-1.9.2-windows-x64.zip](https://github.com/lemon7500/shuangling-gpt/releases/download/v1.9.2/shuangling-gpt-1.9.2-windows-x64.zip)。請勿以 Source code 取代。
 2. 完整解壓縮至固定、目前使用者可寫入的目錄，不要在 ZIP 中執行。
 3. 按兩下根目錄 **`安装Codex插件.vbs`**，確認 Codex 中的霜铃 GPT 外掛程式已啟用。
 4. 完整關閉所有 Codex 視窗後重新開啟，無須傳送訊息。按右鍵可查看工作狀態、選擇用量聊天或調整設定。
@@ -52,9 +52,9 @@
 
 Requires **Windows 10/11 x64**. The Codex plugin and automatic lifecycle need the Codex desktop app installed. macOS, Linux and Windows ARM are not supported.
 
-Version 1.9.1 adds frost note-card captions, LXGW WenKai 1.530, rotating completion lines in three languages and consistent line icons. It retains all animation files and 12 actions from 1.9.0, along with ambient company, focus, journals, bookmarks and **Our days together**. **Read journal** remains the accepted provisional 10-second version. See the [trilingual Frost desk guide](COMPANION-DESK.md) and [release notes](releases/v1.9.1.md).
+Version 1.9.2 makes notification cards smaller and fixes clipped long notices around small characters and screen edges. Notices wrap within the available space and temporarily adjust their text size only when needed; switching content restores it. The usage bubble retains its complete layout. Existing preferences, three interface languages, fonts, all 12 actions and all animation files remain, along with ambient company, focus, journals, bookmarks and **Our days together**. **Read journal** remains the accepted provisional 10-second version. See the [trilingual Frost desk guide](COMPANION-DESK.md) and [release notes](releases/v1.9.2.md).
 
-1. Download [shuangling-gpt-1.9.1-windows-x64.zip](https://github.com/lemon7500/shuangling-gpt/releases/download/v1.9.1/shuangling-gpt-1.9.1-windows-x64.zip) from the [v1.9.1 Release](https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.9.1), rather than a Source code archive.
+1. Download [shuangling-gpt-1.9.2-windows-x64.zip](https://github.com/lemon7500/shuangling-gpt/releases/download/v1.9.2/shuangling-gpt-1.9.2-windows-x64.zip) from the [v1.9.2 Release](https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.9.2), rather than a Source code archive.
 2. Extract the complete ZIP to a permanent folder writable by your Windows user. Do not run it inside the archive.
 3. Double-click root **`Install plugin.vbs`** (or **`安装Codex插件.vbs`**), then check that **霜铃 GPT** is enabled in Codex.
 4. Close every Codex window and reopen Codex. No message is needed. Right-click Shuangling to view task status, choose a usage chat or change settings.

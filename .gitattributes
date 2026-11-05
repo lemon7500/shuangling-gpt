@@ -7,6 +7,8 @@
 *.cs text eol=crlf
 *.ps1 text eol=crlf
 *.vbs text eol=crlf
+# UTF-16LE launcher must never receive byte-wise newline conversion.
+/安装Codex插件.vbs binary
 *.webm binary
 *.png binary
 *.gif binary

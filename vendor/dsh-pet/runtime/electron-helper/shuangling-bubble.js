@@ -63,8 +63,9 @@
     const anchor = { x: sprite.margin.l + sprite.size / 2, y: sprite.margin.t + sprite.size * .108 };
     const r = sprite.hitRect;
     const body = { x: sprite.margin.l + r.x, right: sprite.margin.l + r.x + r.w, bottom: sprite.margin.t + r.y + r.h };
-    const maximum = Math.max(1, Math.min(expanded ? 320 : 280, bounds.w - 14));
+    const maximum = Math.max(1, Math.min(expanded ? 300 : 260, bounds.w - 14));
     bubble.classList.remove('is-compact-note');
+    bubble.style.setProperty('--shuangling-note-fit-font', '');
     set(bubble.style, 'maxWidth', maximum + 'px');
     let box = { w: bubble.offsetWidth, h: bubble.offsetHeight };
     let value = placement({ bounds, box, anchor, body });
@@ -73,6 +74,20 @@
       set(bubble.style, 'maxWidth', Math.min(maximum, value.maxWidth) + 'px');
       box = { w: bubble.offsetWidth, h: bubble.offsetHeight };
       value = placement({ bounds, box, anchor, body, side: value.kind });
+    }
+    // A very small pet at a screen corner has a short side slot as well as a
+    // narrow one. Reflow a long note inside that height before clamping its
+    // position; clamping alone cannot contain a box taller than its viewport.
+    // This local fallback never changes the saved font or the pet window.
+    const availableHeight = Math.max(1, bounds.h - 14);
+    if (box.h > availableHeight && typeof getComputedStyle === 'function') {
+      let font = Number.parseFloat(getComputedStyle(bubble).fontSize);
+      for (let attempt = 0; box.h > availableHeight && font > 12 && attempt < 4; attempt++) {
+        font = Math.max(12, Math.min(font - .5, font * availableHeight / box.h));
+        bubble.style.setProperty('--shuangling-note-fit-font', font.toFixed(2) + 'px');
+        box = { w: bubble.offsetWidth, h: bubble.offsetHeight };
+      }
+      value = placement({ bounds, box, anchor, body, side: ['left', 'right'].includes(value.kind) ? value.kind : null });
     }
     // Adjust only the note's local CSS position; never resize/move the pet window.
     set(bubble.style, 'left', value.x - sprite.margin.l + 'px');
@@ -97,6 +112,7 @@
       bubble.removeAttribute('data-shuangling-placement');
       bubble.style.removeProperty('--shuangling-bubble-tail-x');
       bubble.style.removeProperty('--shuangling-bubble-tail-y');
+      bubble.style.removeProperty('--shuangling-note-fit-font');
       sprite.shuanglingBubbleGeometry = null;
       bubble.classList.remove('is-compact-note');
       return;

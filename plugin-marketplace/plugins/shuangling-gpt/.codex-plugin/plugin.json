@@ -1,6 +1,6 @@
 {
   "name": "shuangling-gpt",
-  "version": "1.9.2",
+  "version": "1.10.0",
   "description": "霜铃 GPT 是随 Codex 自动启停的 Windows 桌宠，支持任务联动、用量查看、动作点播、专注计时与本地手记。",
   "author": {
     "name": "Maxmillian"

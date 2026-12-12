@@ -4,7 +4,7 @@
 
 ## 简体中文
 
-霜铃在 Windows 本机运行。任务联动、桌面动画和日记生成不创建模型任务，无需额外 API Key。项目不提供分析追踪或对话上传服务。以下说明适用于主分支，导出与恢复功能以安装版本为准。
+霜铃在 Windows 本机运行。任务联动、桌面动画和日记生成不创建模型任务，无需额外 API Key。项目不提供分析追踪或对话上传服务。以下说明涵盖 Windows v1.10.0 的本地存储、Markdown 导出和 JSON 备份与恢复。
 
 ### 读取哪些数据
 
@@ -36,7 +36,7 @@
 
 ## 繁體中文
 
-霜鈴在 Windows 本機執行。任務連動、桌面動畫與日記產生過程不會建立模型任務，無須額外 API Key。專案不提供分析追蹤或對話上傳服務。以下說明適用於主分支，匯出與還原功能依安裝版本而定。
+霜鈴在 Windows 本機執行。任務連動、桌面動畫與日記產生過程不會建立模型任務，無須額外 API Key。專案不提供分析追蹤或對話上傳服務。以下說明涵蓋 Windows v1.10.0 的本機儲存、Markdown 匯出與 JSON 備份及還原。
 
 ### 讀取哪些資料
 
@@ -68,7 +68,7 @@
 
 ## English
 
-Shuangling runs locally on Windows. Task sync, animations and journal entries require no additional API key or model requests. The project adds no analytics or conversation upload service. This guide covers the main branch. Export and restore controls depend on the installed version.
+Shuangling runs locally on Windows. Task sync, animations and journal entries require no additional API key or model requests. The project adds no analytics or conversation upload service. This guide covers local storage, Markdown exports and JSON backup and restore in Windows v1.10.0.
 
 ### What the app reads
 

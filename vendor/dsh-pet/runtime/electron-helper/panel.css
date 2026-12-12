@@ -96,6 +96,7 @@ progress::-webkit-progress-value{background:linear-gradient(90deg,#b6a1cb,#8b73a
 .footer button:nth-child(2){margin-left:auto}
 .footer .quit{color:#9a7f8c;background:transparent;border-color:transparent;padding-right:5px}
 .footer .quit:hover{background:#f2e9ee;border-color:transparent}
+:lang(en) .footer #hide,:lang(en) .footer #quit{padding-inline:5px;gap:4px}
 .notice{flex:none;color:#96705c;font-size:10px;line-height:15px;padding:7px 13px;margin:0 14px 7px;background:#f7eee8;border:1px solid #ecddd2;border-radius:8px;max-height:48px;overflow:auto}
 .notice[data-kind=success]{color:#79648b;background:#f0eaf5;border-color:#e2d6ec}
 .intro{font-size:11px;line-height:18px;color:#a091ac;margin:5px 0 13px}

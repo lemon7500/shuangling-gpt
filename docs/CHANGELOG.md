@@ -1,10 +1,31 @@
 # Changelog
 
-## Unreleased · main
+## 1.10.0 — Action library and journal tools (2026-12-13)
 
-- **简体中文**　新增十个手动点播动作，菜单扩展到 22 项。新增角色命名、动作偏好、日常随记、回看和本地备份恢复。原有 18 份动画文件保持不变。
-- **繁體中文**　新增十個手動點播動作，選單擴充至 22 項。加入角色命名、動作偏好、日常隨記、回顧及本機備份與還原。原有 18 份動畫檔案保持不變。
-- **English** · Ten new on-demand clips bring the menu to 22 actions. Companion names, action preferences, journal moments, review and local backup and restore are available on main. The 18 original clips are unchanged.
+[Windows x64 · Release](releases/v1.10.0.md) · [安装与升级 / 安裝與升級 / Install and upgrade](PORTABLE.md)
+
+### 简体中文
+
+- **动作库**　新增 10 个仅手动点播的动作，菜单从 12 项扩展至 22 项。保留原有 18 份 WebM。共 28 份文件，含 3 段经典变体和 3 段拖拽动画。发布包校验完整清单和文件哈希。运行时会跳过校验失败的新增动作。
+- **个性化**　可自定义角色名字，分别调整翻看见闻、侧望微光和轻舒双翼的频率，为思考、检查和等待选择版本偏好。两个版本都可用时，连续点播同一动作最多连续两次选中同一版本。
+- **我们的日常**　新增「记一件小事」，每天最多五条，每条最多 240 字符。新日记以霜铃的视角串起随记、回应和书签进展，保留旧页与手改正文。支持按关键词、日期或书签查找日记，以及导出筛选后的 Markdown。
+- **数据管理**　高级设置新增本机 JSON 备份、预览与恢复。确认后先保存安全副本，再替换备份覆盖的工具数据和偏好。跨版本保留窗口位置时，请按免安装包指南迁移完整的 `windows/data`。
+
+### 繁體中文
+
+- **動作庫**　新增 10 個僅供手動點播的動作，選單從 12 項擴充至 22 項。保留原有 18 份 WebM。共 28 份檔案，含 3 段經典變體與 3 段拖曳動畫。封裝時驗證完整清單與檔案雜湊值。執行時會略過驗證失敗的新增動作。
+- **個人化**　可自訂角色名字，分別調整翻看見聞、側望微光與輕舒雙翼的頻率，並為思考、檢查及等待選擇版本偏好。兩個版本都可用時，連續點播同一動作最多連續兩次選中相同版本。
+- **我們的日常**　新增「記一件小事」，每天最多五則，每則最多 240 字元。新日記以霜鈴的視角串起隨記、回應與書籤進展，保留舊頁和手動修改的內文。可依關鍵字、日期或書籤搜尋日記，並將篩選結果匯出為 Markdown。
+- **資料管理**　進階設定新增本機 JSON 備份、預覽與還原。確認後先保留安全副本，再取代備份涵蓋的工具資料與偏好設定。若要在升級時保留視窗位置，請依免安裝包指南移轉完整的 `windows/data`。
+
+### English
+
+- **Action library** · Ten on-demand additions bring the menu from 12 to 22 actions. The 18 original WebM files stay unchanged. The 28 files include three classic variants and three drag clips. Packaging checks the full inventory and file hashes. At runtime, an additional clip that fails validation is skipped individually.
+- **Personalization** · Set a companion name, adjust how often Shuangling reads, glances or stretches, and choose version preferences for Thinking, Reviewing and Waiting. When both versions are available, repeated requests for the same action use one version at most twice in a row.
+- **Our days together** · Save up to five moments per day, each up to 240 characters. New entries tell the story of moments, replies and bookmark updates in Shuangling's voice. Existing pages and edits stay intact. Search by keyword, date or bookmark and export the filtered results as Markdown.
+- **Data controls** · Advanced settings now offer local JSON backup, preview and restore. Confirming a restore saves a safety copy before replacing the covered tool data and preferences. To retain window position across upgrades, follow the portable guide and migrate the entire `windows/data` folder.
+
+**原始参考图 / 原始參考圖 / Original reference artwork** · Bilibili [@ZipZipPipe](https://space.bilibili.com/4168597) · [美术仅限非商用 / 美術僅限非商用 / Non-commercial artwork](../ASSETS.md) · [MIT](../LICENSE) · [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet) ([license](../vendor/dsh-pet/LICENSE)) · [LXGW WenKai 1.530 · OFL-1.1](../vendor/dsh-pet/runtime/electron-helper/fonts/wenkai/OFL.txt)
 
 ## 1.9.2 — Compact captions and long-notice layout (2026-11-05)
 

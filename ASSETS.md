@@ -18,8 +18,8 @@
 
 | 版本 | 动作菜单 | WebM 文件 | 构成 |
 | --- | ---: | ---: | --- |
-| Windows v1.9.2 | 12 | 18 | 12 项基础动作、3 段经典变体、3 段拖拽动画 |
-| 主分支，素材齐全时 | 22 | 28 | 保留原有 18 份文件，新增 10 项手动点播动作 |
+| [Windows v1.10.0](https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.10.0) | 22 | 28 | 保留原有 18 份文件，新增 10 项手动点播动作 |
+| Windows v1.9.2（历史版） | 12 | 18 | 12 项基础动作、3 段经典变体、3 段拖拽动画 |
 
 - [动画目录](windows/assets/shuangling) · [基础素材校验清单](reports/windows-assets.json) · [新增动作校验清单](windows/action-library.json)。经典变体和拖拽阶段共用已有交互入口。
 - 「翻看见闻」由 8 秒、192 帧的 H3 素材经本地运动补帧与透明抠像处理，成片为 10 秒、240 帧。
@@ -45,8 +45,8 @@
 
 | 版本 | 動作選單 | WebM 檔案 | 內容 |
 | --- | ---: | ---: | --- |
-| Windows v1.9.2 | 12 | 18 | 12 項基本動作、3 段經典變體、3 段拖曳動畫 |
-| 主分支，素材齊全時 | 22 | 28 | 保留原有 18 份檔案，新增 10 項手動點播動作 |
+| [Windows v1.10.0](https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.10.0) | 22 | 28 | 保留原有 18 份檔案，新增 10 項手動點播動作 |
+| Windows v1.9.2（歷史版） | 12 | 18 | 12 項基本動作、3 段經典變體、3 段拖曳動畫 |
 
 - [動畫目錄](windows/assets/shuangling) · [基本素材驗證清單](reports/windows-assets.json) · [新增動作驗證清單](windows/action-library.json)。經典變體和拖曳階段沿用既有的操作方式。
 - 「翻看見聞」由 8 秒、192 格的 H3 素材在本機進行運動補幀及去背，成片為 10 秒、240 格。
@@ -72,8 +72,8 @@ The project's code and documentation use the [MIT license](LICENSE). Third-party
 
 | Version | Menu actions | WebM files | Contents |
 | --- | ---: | ---: | --- |
-| Windows v1.9.2 | 12 | 18 | 12 base actions, 3 classic variants and 3 drag clips |
-| Main branch with all assets installed | 22 | 28 | All 18 existing files plus 10 on-demand actions |
+| [Windows v1.10.0](https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.10.0) | 22 | 28 | All 18 existing files plus 10 on-demand actions |
+| Windows v1.9.2 (previous release) | 12 | 18 | 12 base actions, 3 classic variants and 3 drag clips |
 
 - [Animation directory](windows/assets/shuangling) · [Base asset checksums](reports/windows-assets.json) · [Additional action checksums](windows/action-library.json). Variants and drag stages share existing controls.
 - **Read journal** uses an eight-second, 192-frame H3 clip. Local motion interpolation and background removal produced the ten-second, 240-frame transparent animation.

@@ -2,7 +2,7 @@
   <h1>Shuangling GPT</h1>
   <p>A Windows desktop companion for Codex with task updates, usage tracking and a local journal.</p>
   <p><a href="../../README.md">简体中文</a> · <a href="../../docs/i18n/README.zh-TW.md">繁體中文</a> · <a href="../../docs/i18n/README.en.md">English</a></p>
-  <p><strong><a href="https://github.com/lemon7500/shuangling-gpt/releases/download/v1.9.2/shuangling-gpt-1.9.2-windows-x64.zip">Download for Windows x64 · v1.9.2</a></strong>　·　<a href="https://github.com/lemon7500/shuangling-gpt/releases/download/v1.9.2/shuangling-gpt-1.9.2-windows-x64.zip.sha256">SHA-256</a>　·　<a href="https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.9.2">Release notes</a></p>
+  <p><strong><a href="https://github.com/lemon7500/shuangling-gpt/releases/download/v1.10.0/shuangling-gpt-1.10.0-windows-x64.zip">Download for Windows x64 · v1.10.0</a></strong>　·　<a href="https://github.com/lemon7500/shuangling-gpt/releases/download/v1.10.0/shuangling-gpt-1.10.0-windows-x64.zip.sha256">SHA-256</a>　·　<a href="https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.10.0">Release notes</a></p>
 </div>
 
 <table align="center">
@@ -11,7 +11,7 @@
 
 Shuangling is a record keeper from the [Frostrealm Library](CHARACTER.en.md). She rests her chin in her hand while Codex works, looks up when a question needs your attention, and reads her journal in quieter moments. Right-click her to check usage, start a focus timer or bookmark where you left off.
 
-**The previews above show the main branch.** The v1.9.2 portable download includes **12 actions**. To try the 10 new animations, [build from source](#build-from-source) for **22 actions** in total.
+**v1.10.0 · December 13, 2026**　The Windows download includes **22 actions**, including the three shown above. You can now name your companion, set action preferences, search journals and bookmarks, export Markdown and restore local backups.
 
 ## Quick start
 
@@ -21,7 +21,7 @@ Use Windows 10 or 11 x64 with the Codex desktop app installed. Shuangling connec
 2. **Install the plugin.** Double-click `Install plugin.vbs` or `安装Codex插件.vbs` at the root of the extracted folder. Check that **霜铃 GPT** is enabled in Codex.
 3. **Restart Codex.** Close every Codex window and open Codex again. Shuangling appears automatically. Right-click her and open **设置** (Settings) to switch to English, change her size or turn off automatic startup.
 
-Upgrading? Exit Shuangling, close Codex and back up the old `windows/data` folder. Copy it to the same location in the new folder before running the new installer. [Migration and removal](../../docs/INSTALL.md) · [Portable guide](../../docs/PORTABLE.md)
+Upgrading? Exit Shuangling, close Codex and back up the old `windows/data` folder. Copy it to the same location in the new folder before running the new installer. [Migration and removal](../../docs/INSTALL.md#english) · [Portable guide](../../docs/PORTABLE.md)
 
 ## At your desk
 
@@ -29,19 +29,20 @@ Upgrading? Exit Shuangling, close Codex and back up the old `windows/data` folde
 | --- | --- |
 | Follow tasks | **Overview** combines top-level chat activity across the current Codex session. All windows share one companion. |
 | Check usage | Choose a chat in **Overview** to see its remaining context and cumulative tokens. Quotas follow the signed-in account and stay independent of the chat selector. |
-| Set a pace | Choose how often Shuangling acts on her own in **Settings**. Click for a little bounce or drag to reposition her. |
+| Personalize Shuangling | Name her and choose an activity level in **Settings**. In **Action preferences**, tune how often she reads, looks around or stretches and choose preferred task variants. Click for a little bounce or drag to reposition her. |
 | Time a focus session | **Focus** defaults to 25 minutes of work and a 5-minute break. Start each interval yourself. Closing the tool window leaves the timer running. |
-| Pick up where you left off | **Journal** includes six short stories and **Our days together**. Add a line to a daily entry or save the next step as a bookmark. |
+| Save a moment | Read six stories in **Journal** or choose **Add a little moment** in **Our days together**. Revisit it the next day, add a reply or select **Keep for next time** and save the prefilled bookmark. |
+| Review and back up | Find entries by date, keyword or linked bookmark and export them as Markdown. Use the JSON file from **Advanced settings → Backup and restore** to restore your journal, bookmarks and preferences. |
 
 ## Action library
 
-<img align="right" width="238" src="../../docs/media/actions.en.png" alt="The Actions panel on main, scrolled to the new entries" />
+<img align="right" width="238" src="../../docs/media/actions.en.png" alt="The Actions panel scrolled to the new entries" />
 
 Right-click Shuangling, open **Actions** and scroll down to play a clip. Choose **Resume sync** in **Overview** to follow Codex again after taking manual control.
 
 The **12 base actions** cover idle, thinking, checking, waiting, waving, jumping, running left or right, settling down, reading, looking around and stretching. Reading, looking around and stretching also play during idle time.
 
-The **10 additions on main** play only when selected. They leave the idle schedule and task animations unchanged.
+The **10 new actions in v1.10.0** play only when selected. They leave the idle schedule and task animations unchanged.
 
 - **At rest and in motion** · Frost swing, Curtsy, Cushion nap, Two steps
 - **Little rituals** · Tend flowers, Stamp a page, Sweep leaves
@@ -55,14 +56,14 @@ The **10 additions on main** play only when selected. They leave the idle schedu
 
 Shuangling follows verified Codex events on your computer. Unavailable usage data appears as **Unknown**. Daily entries draw on local events and moments you choose to save. They require no additional model calls and do not copy conversation text. Automatic recording is optional.
 
-Settings, journals and bookmarks stay on your computer. Remove chat names, usage and local paths before reporting a problem. Keep `windows/data`, logs and personal backups private. [Privacy guide](../../docs/PRIVACY.md) · [Journal and focus guide](../../docs/COMPANION-DESK.md)
+Settings, journals and bookmarks stay on your computer. Remove chat names, usage and local paths before reporting a problem. Keep `windows/data`, logs and personal backups private. [Privacy guide](../../docs/PRIVACY.md#english) · [Journal and focus guide](../../docs/COMPANION-DESK.md#english)
 
 ## Build from source
 
-The main branch includes the expanded library, custom names, action preferences, journal review and backup tools. With Git and an internet connection, run these commands from a writable folder.
+Skip this section if you downloaded the portable package. To build v1.10.0 from source, use Git and an internet connection to run these commands in a writable folder.
 
 ```powershell
-git clone --depth 1 https://github.com/lemon7500/shuangling-gpt.git
+git clone --branch v1.10.0 --depth 1 https://github.com/lemon7500/shuangling-gpt.git
 cd shuangling-gpt
 powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
 ```

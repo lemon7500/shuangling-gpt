@@ -6,11 +6,11 @@
 
 右键霜铃，在「总览」选择 **专注、手记、我的书签**。三个工具共用独立窗口，切到其他应用时仍然打开，桌宠的位置、大小和任务联动保持不变。
 
-**版本范围**　[Windows v1.9.2](https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.9.2) 提供基础工具和 12 项动作。以下按主分支说明，新增的 10 项点播动作、动作偏好、自定义名字、随记、搜索导出和备份恢复需要对应的新版程序与素材。
+**[Windows v1.10.0](https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.10.0)** 在 v1.9.2 的 12 项动作基础上新增 10 项点播动作。免安装包已包含动作偏好、自定义名字、随记、搜索、导出和备份恢复功能。[安装与迁移](INSTALL.md#简体中文)
 
 ### 动作与偏好
 
-打开「动作」可直接点播。完整主分支共有 **22 项菜单动作**，28 份 WebM 中另有 3 段经典变体和 3 段拖拽动画。
+打开「动作」可直接点播。v1.10.0 提供 **22 项菜单动作**，28 份 WebM 中另有 3 段经典变体和 3 段拖拽动画。
 
 | 用途 | 动作 |
 | --- | --- |
@@ -56,11 +56,11 @@
 
 在霜鈴上按右鍵，從「總覽」選擇 **專注、手記、我的書籤**。三項工具共用獨立視窗，切換至其他應用程式時仍會保持開啟，桌寵的位置、大小與任務連動維持不變。
 
-**版本範圍**　[Windows v1.9.2](https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.9.2) 提供基本工具與 12 項動作。以下依主分支說明，新增的 10 項點播動作、動作偏好、自訂名字、隨記、搜尋匯出及備份還原需要對應的新版程式與素材。
+**[Windows v1.10.0](https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.10.0)** 在 v1.9.2 的 12 項動作之外新增 10 項點播動作。免安裝包已包含動作偏好、自訂名字、隨記、搜尋、匯出與備份還原功能。[安裝與移轉](INSTALL.md#繁體中文)
 
 ### 動作與偏好
 
-開啟「動作」即可點播。完整主分支共有 **22 項選單動作**，28 份 WebM 中另有 3 段經典變體與 3 段拖曳動畫。
+開啟「動作」即可點播。v1.10.0 提供 **22 項選單動作**，28 份 WebM 中另有 3 段經典變體與 3 段拖曳動畫。
 
 | 用途 | 動作 |
 | --- | --- |
@@ -106,11 +106,11 @@
 
 Right-click Shuangling and choose **Focus**, **Journal** or **My bookmarks** under **Overview**. The tools share a separate window that stays open when you switch apps. Opening it leaves your companion's position, size and task sync unchanged.
 
-**Version scope**　[Windows v1.9.2](https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.9.2) includes the core tools and 12 actions. This guide covers the main branch. The ten additional actions, action preferences, custom names, daily moments, search, export and backup controls require the newer code and assets.
+**[Windows v1.10.0](https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.10.0)** adds ten on-demand actions to the 12 in v1.9.2. The portable download also includes action preferences, custom names, daily moments, search, export and local backup and restore. [Installation and migration](INSTALL.md#english)
 
 ### Actions and preferences
 
-Choose **Actions** to play a clip. A full main-branch installation offers **22 menu actions**. The 28 WebM files also include three classic variants and three drag clips.
+Choose **Actions** to play a clip. The v1.10.0 package offers **22 menu actions**. The 28 WebM files also include three classic variants and three drag clips.
 
 | Use | Actions |
 | --- | --- |

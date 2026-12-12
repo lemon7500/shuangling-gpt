@@ -2,7 +2,7 @@
   <h1>霜铃 GPT</h1>
   <p>随 Codex 自动启停的 Windows 桌宠 · 任务状态、用量面板与本地手记</p>
   <p><a href="README.md">简体中文</a> · <a href="docs/i18n/README.zh-TW.md">繁體中文</a> · <a href="docs/i18n/README.en.md">English</a></p>
-  <p><strong><a href="https://github.com/lemon7500/shuangling-gpt/releases/download/v1.9.2/shuangling-gpt-1.9.2-windows-x64.zip">下载 Windows x64 免安装包 · v1.9.2</a></strong>　·　<a href="https://github.com/lemon7500/shuangling-gpt/releases/download/v1.9.2/shuangling-gpt-1.9.2-windows-x64.zip.sha256">SHA-256</a>　·　<a href="https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.9.2">版本说明</a></p>
+  <p><strong><a href="https://github.com/lemon7500/shuangling-gpt/releases/download/v1.10.0/shuangling-gpt-1.10.0-windows-x64.zip">下载 Windows x64 免安装包 · v1.10.0</a></strong>　·　<a href="https://github.com/lemon7500/shuangling-gpt/releases/download/v1.10.0/shuangling-gpt-1.10.0-windows-x64.zip.sha256">SHA-256</a>　·　<a href="https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.10.0">版本说明</a></p>
 </div>
 
 <table align="center">
@@ -11,7 +11,7 @@
 
 霜铃是来自[霜境书库](docs/CHARACTER.md)的记录者。Codex 思考时，她会托起下巴。需要你回答时，她会抬头示意。空闲下来，她会翻看自己的见闻。右键点她，就能查看用量、开始一段专注，或给明天的自己留一张书签。
 
-**上方动图来自主分支。** 想直接使用，请下载包含 **12 个动作** 的 v1.9.2 免安装包。想体验新增的 10 个动作，请按[源码安装](#源码安装)准备主分支，共 **22 个可点播动作**。
+**v1.10.0 · 2026-12-13**　Windows 免安装包已包含 **22 个可点播动作**，上方三段动图均来自新增动作。新版支持自定义名字、调整动作偏好、搜索手记和书签、导出 Markdown 及本地备份与恢复。
 
 ## 快速开始
 
@@ -21,7 +21,7 @@
 2. **安装插件。** 双击根目录的 `安装Codex插件.vbs` 或 `Install plugin.vbs`，在 Codex 中确认已启用「霜铃 GPT」。
 3. **重新打开 Codex。** 关闭所有 Codex 窗口再打开，霜铃会自动出现。右键进入「设置」可切换语言、调整大小或关闭自动启动。
 
-已有安装时，请先退出霜铃并关闭 Codex，备份旧目录的 `windows/data`。将备份复制到新目录的相同位置，再从新目录运行安装入口。[迁移与卸载](docs/INSTALL.md) · [免安装包指南](docs/PORTABLE.md)
+已有安装时，请先退出霜铃并关闭 Codex，备份旧目录的 `windows/data`。将备份复制到新目录的相同位置，再从新目录运行安装入口。[迁移与卸载](docs/INSTALL.md#简体中文) · [免安装包指南](docs/PORTABLE.md)
 
 ## 桌边操作
 
@@ -29,19 +29,20 @@
 | --- | --- |
 | 跟进任务 | 「总览」汇总本次 Codex 会话中的主聊天状态。多个窗口共用一只霜铃。 |
 | 查看用量 | 在「总览」选择聊天，查看该聊天的上下文和累计 token。账户额度跟随当前登录账号，切换聊天不改变额度。 |
-| 调整陪伴节奏 | 在「设置」选择安静、适中或活跃。点一下霜铃会轻弹，按住拖动可改变位置。 |
+| 定制霜铃 | 在「设置」中给她起名，选择安静、适中或活跃。在「动作偏好」中单独调整看书、侧望与舒翼的频率，或选择任务动作的版本。轻点可让她弹一下，按住拖动可改变位置。 |
 | 安排专注和休息 | 「专注」默认 25 分钟专注、5 分钟休息。每段都由你开始，关掉工具窗口仍可计时。 |
-| 留下今天的记录 | 在「手记」读六篇角色短篇，或翻看「我们的日常」。用「补一句」回应当天的记录，用「留到下次」把下一步存为书签。 |
+| 留下今天的记录 | 在「手记」读六篇角色短篇，或在「我们的日常」点「记一件小事」。次日回看时可以「补一句」，也能用「留到下次」预填书签并手动保存。 |
+| 回看与备份 | 按日期、关键词或关联书签回看日记，导出 Markdown。要恢复手记、书签和偏好，请使用「高级设置 → 备份与恢复」中的 JSON 备份。 |
 
 ## 动作库
 
-<img align="right" width="238" src="docs/media/actions.zh-CN.png" alt="主分支的动作页，已向下滚动到新增动作" />
+<img align="right" width="238" src="docs/media/actions.zh-CN.png" alt="动作页已向下滚动到新增动作" />
 
 右键打开「动作」，向下滚动即可点播。手动接管后，在「总览」选择「恢复联动」即可继续跟随 Codex。
 
-**基础动作**覆盖待机、思考、检查、等待、挥手、小跳、左右小跑、收势、看书、侧望与舒翼。看书、侧望和舒翼也会在空闲时自然出现。
+**12 个基础动作**覆盖待机、思考、检查、等待、挥手、小跳、左右小跑、收势、看书、侧望与舒翼。看书、侧望和舒翼也会在空闲时自然出现。
 
-**主分支新增的 10 个动作仅供手动点播**，不会改变原有待机频率或任务动作。
+**v1.10.0 新增的 10 个动作仅供手动点播**，不会改变原有待机频率或任务动作。
 
 - **休憩与互动**　霜枝秋千、提裙浅礼、绒垫小憩、桌边两拍
 - **桌边小事**　照料小花、见闻落印、扫拢落叶
@@ -55,14 +56,14 @@
 
 霜铃使用本机可确认的 Codex 事件判断任务状态。用量数据缺失时显示「未知」。日记根据本地事件与主动记录的片段编写，不调用额外模型，不将对话正文写入日记。自动记录可以关闭。
 
-设置、手记和书签保存在本机。反馈问题前请移除聊天名称、用量和本地路径，勿上传 `windows/data`、日志或个人备份。[隐私说明](docs/PRIVACY.md) · [手记与专注指南](docs/COMPANION-DESK.md)
+设置、手记和书签保存在本机。反馈问题前请移除聊天名称、用量和本地路径，勿上传 `windows/data`、日志或个人备份。[隐私说明](docs/PRIVACY.md#简体中文) · [手记与专注指南](docs/COMPANION-DESK.md#简体中文)
 
 ## 源码安装
 
-主分支包含最新动作、角色命名、动作偏好、日常回看和备份工具。在新的可写目录中运行以下命令，需要 Git 和网络连接。
+使用免安装包可以跳过本节。开发或自行构建 v1.10.0 时，请在可写目录中运行以下命令，需要 Git 和网络连接。
 
 ```powershell
-git clone --depth 1 https://github.com/lemon7500/shuangling-gpt.git
+git clone --branch v1.10.0 --depth 1 https://github.com/lemon7500/shuangling-gpt.git
 cd shuangling-gpt
 powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
 ```

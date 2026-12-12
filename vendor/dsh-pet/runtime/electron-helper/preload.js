@@ -61,6 +61,14 @@ contextBridge.exposeInMainWorld('petBridge', {
     ipcRenderer.on('pet:language', listener);
     return () => ipcRenderer.removeListener('pet:language', listener);
   },
+  onCompanionName(cb) {
+    if (typeof cb !== 'function') return () => {};
+    // Transport is one-way and bounded; the page applies the shared strict
+    // name rules before updating labels. No preference path is exposed.
+    const listener = (_event, value) => { if (typeof value === 'string' && value.length <= 96) cb(value); };
+    ipcRenderer.on('pet:companion-name', listener);
+    return () => ipcRenderer.removeListener('pet:companion-name', listener);
+  },
   onPanelEvent(cb) {
     const listener = (_event, payload) => cb(payload);
     ipcRenderer.on('pet:panel-event', listener);

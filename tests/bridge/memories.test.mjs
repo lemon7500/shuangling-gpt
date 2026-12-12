@@ -87,7 +87,10 @@ test('plain bookmarks stay private to the bookmark list until marked for shared 
   assert.equal(view.memories.entries[0].facts[0].text, 'latest same-day text');
   assert.equal(view.memories.entries[0].facts.length, 1);
   await f.service.command({ type: 'note.update', id, text: 'a later revision' });
-  assert.equal((await f.service.snapshot()).memories.entries[0].facts[0].text, 'latest same-day text', 'past pages keep their actual historical snapshot');
+  const corrected = (await f.service.snapshot()).memories.entries[0];
+  assert.equal(corrected.facts[0].text, 'a later revision', 'new diary recipes follow explicit source corrections');
+  assert.ok(corrected.body.en.includes('a later revision'));
+  assert.ok(!corrected.body.en.includes('latest same-day text'));
 });
 
 test('disabling collection stops new events, generation and prompts while old pages remain editable', async t => {
@@ -257,11 +260,13 @@ test('reopening and resolving a continuation produce distinct factual narration 
   await f.service.command({ type: 'memory.revisit', id, choice: 'open' });
   f.set(local(2026, 10, 30));
   let page = (await f.service.snapshot()).memories.entries.find(page => page.date === '2026-10-29');
-  assert.equal(page.facts[0].action, 'revisited'); assert.ok(page.body.en.includes('chose to reopen'));
+  assert.equal(page.facts[0].action, 'revisited'); assert.match(page.body.en, /reopened the bookmark for “layout work”/);
   await f.service.command({ type: 'memory.revisit', id, choice: 'done' });
   f.set(local(2026, 10, 31));
   page = (await f.service.snapshot()).memories.entries.find(page => page.date === '2026-10-30');
-  assert.equal(page.facts[0].action, 'resolved'); assert.ok(page.body.en.includes('marked the bookmark'));
+  assert.equal(page.facts[0].action, 'resolved');
+  assert.ok(page.body.en.includes('“layout work”'), 'the resolved source remains quoted');
+  assert.match(page.body.en, /(?:mark|marked|marking)[^\n]*settled for now/);
   assert.ok(!page.body.en.includes('project finished'));
 });
 
@@ -387,7 +392,8 @@ test('concurrent source operations retain each independent bookmark and one proo
   ]);
   const before = await f.service.snapshot(); assert.equal(before.notes.length, 8);
   f.set(local(2026, 10, 29)); const view = await f.service.snapshot(), page = view.memories.entries[0];
-  assert.equal(page.facts.find(fact => fact.kind === 'round').count, 20); assert.equal(page.facts.length, 6);
+  assert.equal(page.facts.find(fact => fact.kind === 'round').count, 20); assert.equal(page.facts.length, 9);
+  assert.equal(page.facts.filter(fact => fact.kind === 'bookmark').length, 8);
   assert.ok(!JSON.stringify(await readStore(f)).includes('private-root-'));
   assert.ok(page.facts.filter(fact => fact.kind === 'bookmark').every(fact => before.notes.some(note => note.id === fact.noteId)));
 });

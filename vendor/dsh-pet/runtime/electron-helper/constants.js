@@ -190,10 +190,22 @@ function applyNativeLanguage(value) {
   }
   if (errorEl.classList.contains('visible')) errorEl.textContent = locale.t('桌宠配置暂时不可用，正在重试。');
 }
+function applyNativeCompanionName(value) {
+  const locale = window.shuanglingI18n;
+  if (!SHUANGLING_PROFILE || typeof locale?.normalizeCompanionName(value) !== 'string') return;
+  locale.setCompanionName(value);
+  document.title = locale.t('霜铃 GPT · 桌面伙伴');
+  for (const sprite of sprites) {
+    sprite.hit?.setAttribute('aria-label', nativePetName(sprite.pet.name));
+    if (sprite.tipOn) sprite.renderTip();
+  }
+}
 if (SHUANGLING_PROFILE) {
+  applyNativeCompanionName(params.get('companionName') || '');
   applyNativeLanguage(window.shuanglingI18n?.normalizeLanguage(params.get('language')) || 'zh-CN');
   const stopLanguage = window.petBridge?.onLanguage?.(applyNativeLanguage);
-  window.addEventListener('beforeunload', () => stopLanguage?.(), { once: true });
+  const stopName = window.petBridge?.onCompanionName?.(applyNativeCompanionName);
+  window.addEventListener('beforeunload', () => { stopLanguage?.(); stopName?.(); }, { once: true });
 }
 
 // ---------- 调试钩子（冒烟自检/排障用；真实运行也可排查错误/配置/气泡） ----------

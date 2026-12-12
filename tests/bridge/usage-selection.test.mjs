@@ -37,6 +37,16 @@ function memoryStore(initial) {
     setFailRename: value => { failRename = value; } };
 }
 
+test('usage selection can roll back to no choice and keeps the last choice on failed clearing', async()=>{
+  const fixture=memoryStore();
+  await fixture.store.save('b');fixture.setFailRename(true);
+  await assert.rejects(fixture.store.clear(),/usage-selection-save-failed/);
+  assert.equal(await fixture.store.read(),'b');
+  fixture.setFailRename(false);await fixture.store.clear();
+  assert.equal(await new UsageSelectionStore(fixture.options).read(),null);
+  assert.deepEqual(JSON.parse(fixture.files.get(fixture.store.path)),{version:1,threadId:null});
+});
+
 test('usage store treats missing, damaged, oversized and invalid saved IDs as unselected', async () => {
   const fixture = memoryStore();
   assert.equal(await fixture.store.read(), null);

@@ -1,6 +1,7 @@
 /* Local strings only. No network, user text, account data or animation changes. */
 (function () {
   'use strict';
+  const nameRules = typeof module !== 'undefined' && module.exports ? require('./shuangling-name.js') : globalThis.shuanglingName;
   const rows = [
     ['霜铃 GPT', '霜鈴 GPT', 'Shuangling GPT'],
     ['霜铃 GPT · 控制面板', '霜鈴 GPT · 控制面板', 'Shuangling GPT · Control panel'],
@@ -33,11 +34,25 @@
     ['安静陪伴', '安靜陪伴', 'Keep company'], ['认真思考', '認真思考', 'Thinking'], ['检查工作', '檢查工作', 'Reviewing'],
     ['等你回答', '等你回答', 'Waiting for your reply'], ['开心挥手', '開心揮手', 'Wave'], ['轻轻小跳', '輕輕小跳', 'Little jump'],
     ['向左小跑', '向左小跑', 'Run left'], ['收起动作', '收起動作', 'Settle down'], ['向右小跑', '向右小跑', 'Run right'],
+    ['霜枝秋千', '霜枝鞦韆', 'Frost swing'],
+    ['提裙浅礼', '提裙淺禮', 'Curtsy'],
+    ['霜蝶来访', '霜蝶來訪', 'Ice butterfly'],
+    ['绒垫小憩', '絨墊小憩', 'Cushion nap'],
+    ['檐铃轻叩', '簷鈴輕叩', 'Tap the bell'],
+    ['照料小花', '照料小花', 'Tend flowers'],
+    ['见闻落印', '見聞落印', 'Stamp a page'],
+    ['雪雀借过', '雪雀借過', 'Snowfinch'],
+    ['扫拢落叶', '掃攏落葉', 'Sweep leaves'],
+    ['桌边两拍', '桌邊兩拍', 'Two steps'],
     ['桌面上的样子', '桌面上的樣子', 'Desktop appearance'], ['实时保存', '即時儲存', 'Saved as you go'],
     ['可见高度', '可見高度', 'Visible height'], ['可见高度（像素）', '可見高度（像素）', 'Visible height in pixels'],
     ['可见高度滑块', '可見高度滑桿', 'Visible height slider'], ['停靠位置', '停靠位置', 'Dock position'],
     ['右下角', '右下角', 'Bottom right'], ['左下角', '左下角', 'Bottom left'], ['右上角', '右上角', 'Top right'], ['左上角', '左上角', 'Top left'],
     ['界面语言', '介面語言', 'Interface language'],
+    ['角色名字', '角色名字', 'Companion name'], ['保存名字', '儲存名字', 'Save name'], ['恢复默认', '恢復預設', 'Reset'],
+    ['最多 24 个字', '最多 24 個字', 'Up to 24 characters'], ['名字已保存。', '名字已儲存。', 'Name saved.'],
+    ['已恢复默认名字。', '已恢復預設名字。', 'Default name restored.'],
+    ['名字不能超过 24 个字，且不能含换行或控制字符。', '名字不可超過 24 個字，且不可含換行或控制字元。', 'Use up to 24 characters without line breaks or control characters.'],
     ['随 Codex 自动启动', '隨 Codex 自動啟動', 'Start with Codex'],
     ['读取自动联动状态…', '讀取自動連動狀態…', 'Reading startup status…'],
     ['高级设置', '進階設定', 'Advanced settings'],
@@ -84,7 +99,7 @@
     ['霜白小工具', '霜白小工具', 'Frost desk'],
     ['留一点时间，给眼前的事。', '留一點時間，給眼前的事。', 'A little time for what matters now.'],
     ['关闭工具窗', '關閉工具視窗', 'Close desk'], ['小工具页面', '小工具頁面', 'Desk pages'],
-    ['专注', '專注', 'Focus'], ['霜铃手记', '霜鈴手記', 'Shuangling’s journal'], ['我的书签', '我的書籤', 'My bookmarks'],
+    ['专注', '專注', 'Focus'], ['手记', '手記', 'Journal'], ['我的书签', '我的書籤', 'My bookmarks'],
     ['专注时光', '專注時光', 'Focus time'], ['休息时光', '休息時光', 'Break time'],
     ['尚未开始', '尚未開始', 'Ready to begin'], ['计时中', '計時中', 'In progress'], ['已暂停', '已暫停', 'Paused'], ['本段完成', '本段完成', 'Session complete'],
     ['本段进度', '本段進度', 'Session progress'],
@@ -134,15 +149,41 @@
     ['同时移除手记中的书签引用', '同時移除手記中的書籤引用', 'Also remove its quotes from shared entries'],
     ['好，我给这一页留个位置。', '好，我給這一頁留個位置。', 'All right. I’ll keep a place for this page.']
   );
+  rows.push(
+    ['今天的小事', '今天的小事', 'Today’s little moments'], ['记一件小事', '記一件小事', 'Add a little moment'],
+    ['写下这件小事', '寫下這件小事', 'A little thing to remember'], ['编辑小事', '編輯小事', 'Edit a moment'], ['保存小事', '儲存小事', 'Save moment'],
+    ['删除小事', '刪除小事', 'Delete moment'], ['确认删除小事', '確認刪除小事', 'Confirm deletion'],
+    ['你记下的小事', '你記下的小事', 'A little moment you saved'],
+    ['翻到了一篇霜境往事', '翻到了一篇霜境往事', 'Opened a Frost Library story'], ['收藏了一篇霜境往事', '收藏了一篇霜境往事', 'Favorited a Frost Library story'],
+    ['你轻轻点了点我', '你輕輕點了點我', 'You gave me a gentle tap'], ['你替我换了个位置', '你替我換了個位置', 'You moved me to another spot'],
+    ['每天最多记五件小事。', '每天最多記五件小事。', 'You can save up to five moments a day.'],
+    ['开启日常记录后，就能记下新的小事。', '開啟日常記錄後，就能記下新的小事。', 'Turn on daily recording to add a new moment.'],
+    ['这件小事已不存在，草稿仍保留。', '這件小事已不存在，草稿仍保留。', 'This moment is no longer available. Your draft is still here.'],
+    ['这一天已经成页，暂时不能新增小事。', '這一天已經成頁，暫時無法新增小事。', 'This day already has an entry, so new moments cannot be added.'],
+    ['磁盘空间不足，暂未保存。', '磁碟空間不足，暫未儲存。', 'Not enough disk space. Your changes have not been saved.'],
+    ['请填写 240 字以内的小事。', '請填寫 240 字以內的小事。', 'Enter a moment within the 240-character limit.']
+  );
+  rows.push(...[["动作偏好","動作偏好","Action preferences"],["喜欢","喜歡","Prefer"],["正常","正常","Normal"],["少播","少播","Less often"],["不播","不播","Off"],["自动选择","自動選擇","Automatic"],["优先新版","優先新版","Prefer current"],["优先经典","優先經典","Prefer classic"],["动作偏好已保存。","動作偏好已儲存。","Action preferences saved."],["搜索日常","搜尋日常","Search shared days"],["筛选日期","篩選日期","Filter by date"],["清除筛选","清除篩選","Clear filters"],["搜索书签","搜尋書籤","Search bookmarks"],["相关日记","相關日記","Related entries"],["没有匹配的记录。","沒有符合的記錄。","No matching records."],["关联书签","關聯書籤","Linked bookmark"],["导出 Markdown","匯出 Markdown","Export Markdown"],["手记、书签与陪伴偏好","手記、書籤與陪伴偏好","Journal, bookmarks and companion preferences"],["导出备份","匯出備份","Export backup"],["选择备份","選擇備份","Choose backup"],["确认恢复","確認還原","Confirm restore"],["取消恢复","取消還原","Cancel restore"],["恢复前会保留当前数据副本。","還原前會保留目前資料副本。","A copy of your current data will be kept before restoring."],["不包含认证、对话、动画或窗口位置。","不包含驗證資料、對話、動畫或視窗位置。","Excludes credentials, conversations, animations and window position."],["备份已导出。","備份已匯出。","Backup exported."],["数据已恢复。","資料已還原。","Data restored."],["备份格式无效或文件过大。","備份格式無效或檔案過大。","The backup is invalid or too large."],["内容已有变化，请重新预览备份。","內容已有變更，請重新預覽備份。","Your data has changed. Preview the backup again."],["备份操作暂未完成，请重试。","備份操作尚未完成，請重試。","The backup operation did not finish. Please try again."],["日记 {entries} 篇 · 书签 {notes} 条","日記 {entries} 篇 · 書籤 {notes} 則","Journal entries: {entries} · Bookmarks: {notes}"],["导出当前筛选","匯出目前篩選","Export filtered entries"],["导出已取消。","已取消匯出。","Export cancelled."],["备份与恢复","備份與還原","Backup and restore"]]);
   const languages = Object.freeze(['zh-CN', 'zh-TW', 'en']);
   const dictionaries = Object.freeze(Object.fromEntries(languages.map((code, index) => [code, Object.freeze(Object.fromEntries(rows.map(row => [row[0], row[index]])))])));
   let language = 'zh-CN';
+  let companionName = '';
+  // Only first-party interface labels contain the chosen name. Story text,
+  // bookmarks, notices supplied by the user and arbitrary keys remain literal.
+  const namedLabels = new Set(['霜铃 GPT', '霜铃 GPT · 控制面板', '霜铃 GPT 控制面板', '霜铃 GPT · 桌面伙伴', '此刻的霜铃', '和霜铃互动', '隐藏霜铃', '退出霜铃', '霜铃已隐藏，联动不会自动打开她。', '你正在操作霜铃，操作结束后会继续联动。', '自动联动未就绪，仍可手动启动霜铃。', '霜铃 GPT · 霜白小工具']);
   const normalizeLanguage = value => languages.includes(value) ? value : 'zh-CN';
   const api = Object.freeze({ languages, dictionaries, normalizeLanguage,
     getLanguage: () => language,
     setLanguage(value) { language = normalizeLanguage(value); return language; },
+    normalizeCompanionName: value => nameRules?.normalizeName(value) ?? null,
+    getCompanionName: () => companionName,
+    setCompanionName(value) { const valid = nameRules?.normalizeName(value); if (typeof valid === 'string') companionName = valid; return companionName; },
     petName(value) { return ['霜铃 GPT', '霜鈴 GPT', 'Shuangling GPT'].includes(value) ? api.t('霜铃 GPT') : value; },
-    t(key, values = {}) { return (dictionaries[language][key] ?? key).replace(/\{(\w+)\}/g, (match, name) => Object.hasOwn(values, name) ? String(values[name]) : match); },
+    t(key, values = {}) {
+      const text = (dictionaries[language][key] ?? key).replace(/\{(\w+)\}/g, (match, name) => Object.hasOwn(values, name) ? String(values[name]) : match);
+      // Function replacement keeps $, braces and markup in a legal name literal.
+      return companionName && namedLabels.has(key) ? text.replace(/霜铃 GPT|霜鈴 GPT|Shuangling GPT|霜铃|霜鈴|Shuangling/g, () => companionName) : text;
+    },
   });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else globalThis.shuanglingI18n = api;

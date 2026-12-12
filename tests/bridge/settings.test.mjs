@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { startSettings } from '../../src/settings/server.mjs';
 
 test('loopback settings require capability, reject foreign origin, limit routes and payloads', async t => {
@@ -10,7 +11,15 @@ test('loopback settings require capability, reject foreign origin, limit routes 
   const base = `http://127.0.0.1:${ui.port}`;
   const headers = { 'x-shuangling-token': ui.token, 'content-type': 'application/json' };
   assert.ok(ui.settingsUrl.endsWith(`#${ui.token}`));
-  assert.equal((await fetch(base + '/')).status, 200);
+  const page = await fetch(base + '/');
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-security-policy'), /script-src 'self' 'unsafe-inline'/);
+  const policy = await fetch(base + '/name-policy.js');
+  assert.equal(policy.status, 200);
+  assert.match(policy.headers.get('content-type'), /^text\/javascript/);
+  assert.equal(await policy.text(), await readFile(new URL('../../vendor/dsh-pet/runtime/electron-helper/shuangling-name.js', import.meta.url), 'utf8'));
+  assert.equal((await fetch(base + '/name-policy.js', { headers: { origin: 'https://evil.example' } })).status, 403);
+  assert.equal((await fetch(base + '/name-policy.js/anything')).status, 403);
   assert.equal((await fetch(base + '/api/state')).status, 403);
   assert.equal((await fetch(base + '/api/usage')).status, 403);
   assert.equal((await fetch(base + '/api/usage', { headers })).status, 200);

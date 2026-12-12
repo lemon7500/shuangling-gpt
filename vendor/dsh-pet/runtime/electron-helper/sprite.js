@@ -662,9 +662,9 @@ class PetSprite {
     if (!roi || !rootMatches || !this.videoOutlineAssetBase || this.assetBase !== this.videoOutlineAssetBase ||
         video.videoWidth !== roi.canvas[0] || video.videoHeight !== roi.canvas[1] ||
         !Number.isFinite(radius) || radius < 0 || radius + 1 > roi.paddingNativePx ||
-        !Object.prototype.hasOwnProperty.call(roi.webmSha256ByAnimation, name) ||
         video.petAnimationSource !== this.videoOutlineAssetBase + encodeURIComponent(name) + '.webm') return null;
-    return roi.sourceRect;
+    if (Object.prototype.hasOwnProperty.call(roi.webmSha256ByAnimation, name)) return roi.sourceRect;
+    return this.libraryProfiles?.get(name)?.sourceRect ?? null;
   }
 
   paintVideoFrame(video, presentedMediaTime, paintedGeneration = video.petPlaybackGeneration ?? this.gen) {
@@ -684,7 +684,7 @@ class PetSprite {
     // Remove only offline-measured matte specks from this exact native frame.
     // Clean the painted snapshot before deriving its outline; never sample a
     // second decoder frame or analyse pixels during interactive playback.
-    if (typeof ShuanglingFrostCleanup !== 'undefined' && this.outlineMaskSourceRect(video, 0)) {
+    if (typeof ShuanglingFrostCleanup !== 'undefined' && !this.libraryProfiles?.has(video.petOutlineAssetName) && this.outlineMaskSourceRect(video, 0)) {
       const name = video.petOutlineAssetName;
       const frameCount = Math.round(video.duration * 24);
       // An ended decoder still shows its final frame while currentTime equals
@@ -709,14 +709,48 @@ class PetSprite {
       if (mask.width !== video.videoWidth) mask.width = video.videoWidth;
       if (mask.height !== video.videoHeight) mask.height = video.videoHeight;
       const stencil = mask.getContext('2d', { alpha: true });
-      stencil.globalCompositeOperation = 'copy';
-      stencil.drawImage(canvas, 0, 0);
-      stencil.globalCompositeOperation = 'source-in';
-      stencil.fillStyle = '#000';
-      stencil.fillRect(0, 0, mask.width, mask.height);
       const cssWidth = canvas.clientWidth || this.size || video.videoWidth;
       const radius = lineWidth * video.videoWidth / cssWidth;
       const roi = this.outlineMaskSourceRect(video, radius);
+      if (roi) {
+        // QA candidate: retain full-size masks and the original offset sampling.
+        // The source apron covers every source texel sampled by the output ROI,
+        // including the fractional-offset bilinear neighbour.
+        const pad = Math.ceil(radius) + 1;
+        const x = Math.max(0, roi[0] - pad), y = Math.max(0, roi[1] - pad);
+        const right = Math.min(mask.width, roi[0] + roi[2] + pad);
+        const bottom = Math.min(mask.height, roi[1] + roi[3] + pad);
+        const width = right - x, height = bottom - y;
+        const key = [mask.width, mask.height, x, y, width, height].join(':');
+        if (mask.petQaStencilCoverage !== key) stencil.clearRect(0, 0, mask.width, mask.height);
+        mask.petQaStencilCoverage = null;
+        stencil.save();
+        try {
+          stencil.beginPath();
+          stencil.rect(x, y, width, height);
+          stencil.clip();
+          stencil.globalCompositeOperation = 'copy';
+          stencil.drawImage(canvas, 0, 0);
+          stencil.globalCompositeOperation = 'source-in';
+          stencil.fillStyle = '#000';
+          stencil.fillRect(x, y, width, height);
+        } finally {
+          stencil.restore();
+        }
+        // Preserve the original method's post-state for its private stencil.
+        stencil.globalCompositeOperation = 'source-in';
+        stencil.fillStyle = '#000';
+        mask.petQaStencilCoverage = key;
+      } else {
+        // Unknown sources use the original complete operation. Invalidate any
+        // restricted-coverage promise, including when a draw throws.
+        mask.petQaStencilCoverage = null;
+        stencil.globalCompositeOperation = 'copy';
+        stencil.drawImage(canvas, 0, 0);
+        stencil.globalCompositeOperation = 'source-in';
+        stencil.fillStyle = '#000';
+        stencil.fillRect(0, 0, mask.width, mask.height);
+      }
       context.globalCompositeOperation = 'destination-over';
       // Keep the original three-argument sampling path: a nine-argument crop
       // can round (large source origin + tiny offset) differently in Canvas.
@@ -1264,6 +1298,12 @@ class PetSprite {
     // 播放回执已经在上面上报，不受这一行影响。
     if (this.frozen) return;
     const { animations } = { animations: this.animations };
+    // A library request plays exactly once. Return through the already
+    // prepared idle frame without rolling a turn/move or changing preferences.
+    if (this.libraryProfiles?.has(el?.petOutlineAssetName) && this.anim === el.petOutlineAssetName) {
+      if (animations.idle.length) this.playOnce(animations.idle[0]);
+      return;
+    }
     // 事件动画播完：回 idle（与 drag/clicks 同分支，不进随机链）；气泡由定时器自动消失，与动画解耦
     const isEvent = S.isEventAnim(animations.events, this.anim);
     if (isEvent) {
@@ -2390,7 +2430,7 @@ class PetSprite {
     if (!playbackId && this.isShuanglingProfile()) this.pendingSquash = false;
     if (!playbackId && this.isShuanglingProfile() && typeof ShuanglingManualVariants !== 'undefined') {
       this.manualVariantSelector ||= ShuanglingManualVariants.createSelector();
-      leaf = this.manualVariantSelector.select(leaf);
+      leaf = this.manualVariantSelector.select(leaf, Math.random, leaf.variantPreference);
     }
     // A deliberate click takes over now, rather than waiting up to a whole
     // five-second clip before even preparing the requested action. switchTo
@@ -2476,12 +2516,16 @@ class PetSprite {
     if (payload.kind !== 'command') return;
     const command = payload.command;
     if (command?.type === 'animation') {
+      if (payload.libraryProfile?.name === command.name && typeof ShuanglingHandoff !== 'undefined') {
+        this.libraryProfiles ||= new Map();
+        this.libraryProfiles.set(command.name, ShuanglingHandoff.libraryPolicy(payload.libraryProfile));
+      }
       // A deliberate animation creates the same non-resumable user handoff as
       // the upstream menu. Preserve the authored tryMove/playOnce route.
       this.nativePanelInteraction = null;
       this.beginInteraction('menu', 'blocked', false);
       this.yieldUserControl(true);
-      this.onMenuAction({ anim: command.name });
+      this.onMenuAction({ anim: command.name, variantPreference: command.variantPreference });
     } else if (['pause', 'resume', 'quit'].includes(command?.type)) {
       this.clearManualAction();
     } else if (command?.type === 'home') this.onMenuAction({ action: 'home' });

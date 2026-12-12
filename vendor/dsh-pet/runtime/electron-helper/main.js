@@ -300,28 +300,41 @@ if (BRIDGE) {
 const windows = new Map();
 let shuanglingPanel = null;
 
-// The main process reads only the fixed language enum from the launcher's data
+// The main process reads only the fixed language/name fields from the launcher's data
 // directory. Neither the preference path nor manager credentials reach a page.
 const nativeLanguageProfile = process.env.SHUANGLING_PROFILE === '1';
 const nativePreferenceFile = nativeLanguageProfile && path.isAbsolute(process.env.SHUANGLING_MANAGER_STATE || '')
   ? path.join(path.dirname(process.env.SHUANGLING_MANAGER_STATE), 'plugin-config.json') : null;
 let nativeLanguage = 'zh-CN';
+let nativeCompanionName = '';
 let nativeLanguageWatching = false;
 function readNativeLanguage() {
   if (!nativePreferenceFile) return nativeLanguage;
   try { return nativeI18n.normalizeLanguage(JSON.parse(readFileSync(nativePreferenceFile, 'utf8')).language); }
   catch { return nativeLanguage; }
 }
+function readNativeCompanionName() {
+  if (!nativePreferenceFile) return nativeCompanionName;
+  try { return nativeI18n.normalizeCompanionName(JSON.parse(readFileSync(nativePreferenceFile, 'utf8')).companionName ?? '') ?? ''; }
+  catch { return nativeCompanionName; }
+}
 function refreshNativeLanguage() {
   const next = readNativeLanguage();
-  if (next === nativeLanguage) return;
+  const nextName = readNativeCompanionName();
+  const languageChanged = next !== nativeLanguage, nameChanged = nextName !== nativeCompanionName;
+  if (!languageChanged && !nameChanged) return;
   nativeLanguage = next; nativeI18n.setLanguage(next);
+  nativeCompanionName = nextName; nativeI18n.setCompanionName(nextName);
   refreshNativeTray();
-  for (const win of windows.values()) if (!win.isDestroyed()) win.webContents.send('pet:language', next);
+  for (const win of windows.values()) if (!win.isDestroyed()) {
+    if (nameChanged) win.webContents.send('pet:companion-name', nextName);
+    if (languageChanged) win.webContents.send('pet:language', next);
+  }
 }
 function watchNativeLanguage() {
   if (!nativePreferenceFile || nativeLanguageWatching) return;
   nativeLanguage = readNativeLanguage(); nativeI18n.setLanguage(nativeLanguage);
+  nativeCompanionName = readNativeCompanionName(); nativeI18n.setCompanionName(nativeCompanionName);
   watchFile(nativePreferenceFile, { persistent: false, interval: 1000 }, refreshNativeLanguage);
   nativeLanguageWatching = true;
 }
@@ -507,7 +520,7 @@ function createPetWindows() {
     win.webContents.on('did-finish-load', () => {
       win.webContents.setZoomFactor(scale);
       // Reconcile a preference change that arrived while the page was loading.
-      if (nativeLanguageProfile) win.webContents.send('pet:language', nativeLanguage);
+      if (nativeLanguageProfile) { win.webContents.send('pet:companion-name', nativeCompanionName); win.webContents.send('pet:language', nativeLanguage); }
     });
     // 默认整窗点击穿透（renderer 在光标进/出身体命中区时经 IPC 翻转可交互）；
     // forward:true 保证穿透期间 mousemove 仍转发进渲染端做命中判定。
@@ -592,6 +605,7 @@ function createPetWindows() {
           bridge: BRIDGE ? '1' : '0',
           shuangling: process.env.SHUANGLING_PROFILE === '1' ? '1' : '0',
           language: nativeLanguage,
+          companionName: nativeCompanionName,
           // 工具项「打开网站」的文案按宿主形态自动变（见 sprite.js）：desktop=唤起桌面应用 / site=打开站点
           openTarget: OPEN_TARGET,
           scale: String(scale),

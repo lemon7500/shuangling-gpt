@@ -79,7 +79,7 @@ test('actual settings script labels historical context and clears numbers when t
   const selection = { status: 'available', source: 'bound-chat', threadId: 'page-chat', threadName: '制作桌宠', projectName: '当前项目', projectRoot: 'D:/project' };
   const project = { status: 'available', scope: 'project', usedTokens: 456789, observedAt: new Date(at).toISOString() };
   let usage = { ...r.snapshot(), selection, project };
-  const context = vm.createContext({ document: { getElementById: node, createElement: () => ({}) }, location: { hash: '#test-capability', search: '?view=usage' }, URLSearchParams, setInterval() {}, fetch: async url => ({ ok: true, json: async () => url.endsWith('/account-usage') ? usage.account : url.endsWith('/usage') ? usage : url.endsWith('/threads') ? { threads: [] } : url.endsWith('/appearance') ? { size: 562, position: { corner: 'bottom-right', marginX: 24, marginY: 24 } } : { status: { state: 'working', scope: 'codex', workingCount: 2, waitingCount: 1, unknownCount: 0, threadId: 'root' }, control: { paused: false } } }) });
+  const context = vm.createContext({ document: { getElementById: node, createElement: () => ({}), querySelectorAll: () => [] }, location: { hash: '#test-capability', search: '?view=usage' }, URLSearchParams, setInterval() {}, fetch: async url => ({ ok: true, json: async () => url.endsWith('/account-usage') ? usage.account : url.endsWith('/usage') ? usage : url.endsWith('/threads') ? { threads: [] } : url.endsWith('/appearance') ? { size: 562, position: { corner: 'bottom-right', marginX: 24, marginY: 24 } } : { status: { state: 'working', scope: 'codex', workingCount: 2, waitingCount: 1, unknownCount: 0, threadId: 'root' }, control: { paused: false } } }) });
   await vm.runInContext(script, context);
   assert.match(node('contextValue').textContent, /153,640/);
   assert.equal(node('weeklyValue').textContent, '剩余 93%');
@@ -121,7 +121,7 @@ test('settings usage selector ignores an older response and never rebinds the ta
   const writes = [];
   let accountRequests = 0;
   const response = data => ({ ok: true, json: async () => data });
-  const context = vm.createContext({ document: { getElementById: node, createElement: () => ({}) }, location: { hash: '#test', search: '' }, URLSearchParams, setInterval() {}, fetch: async (url, options) => {
+  const context = vm.createContext({ document: { getElementById: node, createElement: () => ({}), querySelectorAll: () => [] }, location: { hash: '#test', search: '' }, URLSearchParams, setInterval() {}, fetch: async (url, options) => {
     if (options.method === 'POST') { const body = JSON.parse(options.body); writes.push({ url, body }); value = snapshot(body.threadId, body.threadId === 'new-chat' ? 222 : 111); return response({ ok: true }); }
     if (url.endsWith('/account-usage')) { accountRequests++; if (failAccount) throw Error('account-source-unavailable'); return response({ fiveHour: { status: 'not-applicable' }, weekly: { status: 'available', remainingPercent: 93 } }); }
     if (url.endsWith('/usage')) { if (failChat) throw Error('chat-source-unavailable'); const sampled = value; if (holdNext) { holdNext = false; return new Promise(resolve => { release = () => resolve(response(sampled)); }); } return response(sampled); }

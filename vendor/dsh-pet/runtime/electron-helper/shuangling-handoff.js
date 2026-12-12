@@ -4,23 +4,34 @@
   const MAX_BYTES = 88 * 1024 * 1024;
   const MAX_FRAMES = 66, FPS = 24, MAX_GAP = .13, REVERSE_RATE = 1.25;
   const DRAG_RETURN_MS = 300, DRAG_MAX_RATE = 3;
+  const LIBRARY_RETURN_SECONDS = 1.5;
   const READING_TASK_RETURN_RATE = 1.25;
   const RECT = Object.freeze([368, 104, 539, 592]);
-  const FRAME_BYTES = RECT[2] * RECT[3] * 4;
   const policy = (frames, sha256, neutralRanges, terminalRange, fps = FPS) => Object.freeze({
     frames, fps, sha256,
     neutralRanges: Object.freeze(neutralRanges.map(range => Object.freeze(range))),
     terminalRange: Object.freeze(terminalRange),
   });
-  function cacheSampling(p) {
-    const capacity = Math.min(MAX_FRAMES, Math.floor(MAX_BYTES / FRAME_BYTES));
+  function libraryPolicy({ frames, webmSha256, sourceRect }) {
+    // Only the two reviewed endpoints are guaranteed neutral. A wider prop
+    // must remain visible even if a new request interrupts the entrance.
+    const [x, y, w, h] = sourceRect;
+    const within = x >= RECT[0] && y >= RECT[1] && x + w <= RECT[0] + RECT[2] && y + h <= RECT[1] + RECT[3];
+    return Object.freeze({ ...policy(frames, webmSha256, [[0, 0], [frames - 1, frames - 1]], [frames - 1, frames - 1]),
+      sourceRect: Object.freeze(sourceRect), cacheRect: within ? RECT : sourceRect });
+  }
+  function cacheSampling(p, frameBytes) {
+    const capacity = Math.min(MAX_FRAMES, Math.floor(MAX_BYTES / frameBytes));
     if (capacity < 3) return null;
-    const lastHalfFrame = Math.floor((p.frames - 1) / 2);
+    const half = Math.floor((p.frames - 1) / 2);
+    // Only a short entrance can be replayed responsively on a manual
+    // interruption. Retain it at native cadence whenever the budget permits.
+    const lastHalfFrame = p.cacheRect ? Math.min(half, Math.ceil(LIBRARY_RETURN_SECONDS * p.fps)) : half;
     // Short clips retain every painted frame. Longer clips reserve a slot for
     // the latest genuine paint between sparse anchors, without increasing RAM.
     const stride = lastHalfFrame + 1 <= capacity ? 1 : Math.ceil(lastHalfFrame / (capacity - 2));
     const interval = stride / p.fps;
-    return interval <= MAX_GAP ? { stride, interval } : null;
+    return interval <= MAX_GAP ? { stride, interval, lastHalfFrame } : null;
   }
   // Measured native-frame pose exits for the installed, immutable media. These
   // intervals do not claim that different AI clips have identical fine texture.
@@ -62,7 +73,7 @@
     const inRanges = (frame, ranges) => ranges.some(([a, b]) => frame >= a && frame <= b);
     const paintedTime = video => Number.isFinite(video.petPaintedMediaTime) ? video.petPaintedMediaTime : NaN;
     function trusted(video) {
-      const name = video?.petOutlineAssetName, p = policies[name], base = sprite.assetBase;
+      const name = video?.petOutlineAssetName, p = policies[name] || sprite.libraryProfiles?.get(name), base = sprite.assetBase;
       return video === front() && !!p && (!sprite.isShuanglingProfile || sprite.isShuanglingProfile()) &&
         typeof base === 'string' && /^(?:dsh-pet-bridge:\/\/dsh-pet\/|https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?\/|file:\/\/\/)/i.test(base) &&
         video.petAnimationSource === base + encodeURIComponent(name) + '.webm' &&
@@ -79,9 +90,18 @@
     }
     function stopRaf() { if (raf != null) cancelFrame(raf); raf = null; }
     function cleanSeek() { if (seekCleanup) seekCleanup(); seekCleanup = null; seekRestore = null; }
-    function resetHistory(video) {
+    function resetHistory(video, p) {
       releaseHistory();
-      history = { ...identity(video), frames: [], bytes: 0, continuous: true, previousTime: null };
+      const rect = p.cacheRect || RECT;
+      const frameBytes = rect[2] * rect[3] * 4;
+      // Avoid retaining an old pool alongside a different-size clip. Core
+      // playback and additions inside the original rectangle keep reusing it.
+      if (spareCanvases.length && (spareCanvases[0].width !== rect[2] || spareCanvases[0].height !== rect[3])) {
+        for (const canvas of spareCanvases) canvas.width = canvas.height = 0;
+        spareCanvases.length = 0;
+      }
+      history = { ...identity(video), frames: [], bytes: 0, continuous: true, previousTime: null,
+        rect, frameBytes, sampling: cacheSampling(p, frameBytes) };
     }
     function restoreFrost(saved) {
       if (!same(saved)) return;
@@ -117,7 +137,7 @@
       if (history && same(history)) {
         while (history.frames.length && history.frames.at(-1).time > saved.lastShown + .001) {
           const removed = history.frames.pop(); retireCanvas(removed.canvas);
-          history.bytes -= FRAME_BYTES;
+          history.bytes -= history.frameBytes;
         }
         history.previousTime = history.frames.at(-1)?.time ?? null;
       }
@@ -217,7 +237,7 @@
           // copy clears the old full surface outside this source rectangle too.
           // One native draw, no overlap, alpha interpolation or scaling.
           ctx.globalCompositeOperation = 'copy';
-          ctx.drawImage(item.canvas, RECT[0], RECT[1]);
+          ctx.drawImage(item.canvas, history.rect[0], history.rect[1]);
         } finally { ctx.restore(); }
         returning.lastShown = item.time;
         returning.video.petPaintedMediaTime = item.time;
@@ -232,6 +252,22 @@
         Math.max(0, saved.policy.terminalRange[0] / saved.policy.fps - paintedTime(saved.video));
       saved.returnRate = Math.min(DRAG_MAX_RATE, Math.max(REVERSE_RATE, remaining * 1000 / DRAG_RETURN_MS));
       if (saved.mode !== 'reverse') saved.video.playbackRate = saved.returnRate;
+    }
+    function interruptLibrary(saved, transaction, canReverse) {
+      if (!saved?.policy.cacheRect || !transaction || transaction.playbackId ||
+          !transaction.anim || transaction.outlineAssetName !== transaction.anim ||
+          transaction.source !== sprite.assetBase + encodeURIComponent(transaction.anim) + '.webm') return false;
+      const drag = transaction.nativeDragReturn === true && transaction.anim === 'drag-lift';
+      const click = sprite.interaction?.kind === 'click' &&
+        (sprite.animations?.clicks?.includes(transaction.anim) || sprite.animations?.idle?.includes(transaction.anim));
+      if (!drag && !click && transaction.manualAction !== true) return false;
+      const time = paintedTime(saved.video);
+      const tail = saved.policy.terminalRange[0] / saved.policy.fps - time;
+      const limit = drag ? DRAG_RETURN_MS * DRAG_MAX_RATE / 1000 : LIBRARY_RETURN_SECONDS;
+      // Deep in a long performance, waiting for the full exit would make a
+      // deliberate new gesture unresponsive. The incoming F0 is already
+      // decoded. Commit that frame atomically, without a seek, blend or clear.
+      return tail > limit && (!canReverse || time > limit);
     }
     function updateReadingTaskReturn(saved, transaction) {
       if (!saved || saved.mode === 'reverse') return;
@@ -283,44 +319,49 @@
       if (disposed || !Number.isFinite(time)) return;
       const p = trusted(video);
       if (!p) return;
-      if (!history || !same(history)) resetHistory(video);
+      if (!history || !same(history)) resetHistory(video, p);
       if (returning?.mode === 'reverse') return;
       if (pending && returning && returning.mode !== 'reverse') {
         advanceForwardFrost(returning, time);
         if (returning.atExit || frameAt(time, p) >= p.terminalRange[0]) finish();
       }
       if (time < 0 || time > (p.frames - 1) / (2 * p.fps) + .001) return;
-      if (history.previousTime != null && time < history.previousTime - .001) resetHistory(video);
+      if (history.previousTime != null && time < history.previousTime - .001) resetHistory(video, p);
       if (history.previousTime != null && Math.abs(time - history.previousTime) < .001) return;
       if (!history.frames.length && time > .001) history.continuous = false;
       if (history.previousTime != null && time - history.previousTime > MAX_GAP + .0001) history.continuous = false;
       history.previousTime = time;
-      const sampling = cacheSampling(p);
+      const { sampling, frameBytes, rect } = history;
       if (!history.continuous || !sampling) { history.continuous = false; return; }
+      if (frameAt(time, p) > sampling.lastHalfFrame) return;
       const last = history.frames.at(-1);
       const previousAnchor = last?.anchor === false ? history.frames.at(-2) : last;
-      const anchor = !previousAnchor || sampling.stride === 1 || time - previousAnchor.time >= sampling.interval - .0001;
+      // WebM PTS is commonly rounded to milliseconds (.042/.083/.125 at 24fps).
+      // Compare native frame identities: a two-frame .083s gap is still two
+      // frames, rather than accidentally keeping every third frame on return.
+      const anchor = !previousAnchor || sampling.stride === 1 ||
+        frameAt(time, p) - frameAt(previousAnchor.time, p) >= sampling.stride;
       // Never label an overly sparse retained path continuous, even when the
       // decoder's intervening paints individually arrived within MAX_GAP.
       if (anchor && previousAnchor && time - previousAnchor.time > MAX_GAP + .0001) { history.continuous = false; return; }
       const reusable = last?.anchor === false ? history.frames.pop() : null;
-      if (reusable) history.bytes -= FRAME_BYTES;
-      if (history.frames.length >= MAX_FRAMES || history.bytes + FRAME_BYTES > MAX_BYTES) {
+      if (reusable) history.bytes -= frameBytes;
+      if (history.frames.length >= MAX_FRAMES || history.bytes + frameBytes > MAX_BYTES) {
         if (reusable) retireCanvas(reusable.canvas);
         history.continuous = false; return;
       }
       const canvas = reusable?.canvas || spareCanvases.pop() || doc.createElement('canvas');
       // copy overwrites the entire same-sized ROI, including transparent pixels.
       // Never resize a reused buffer, which would discard its backing store.
-      if (canvas.width !== RECT[2]) canvas.width = RECT[2];
-      if (canvas.height !== RECT[3]) canvas.height = RECT[3];
+      if (canvas.width !== rect[2]) canvas.width = rect[2];
+      if (canvas.height !== rect[3]) canvas.height = rect[3];
       try {
         const ctx = canvas.getContext('2d');
         if (!ctx) throw new Error('Canvas unavailable');
         ctx.globalCompositeOperation = 'copy';
-        ctx.drawImage(sprite.videoSurface, ...RECT, 0, 0, RECT[2], RECT[3]);
+        ctx.drawImage(sprite.videoSurface, ...rect, 0, 0, rect[2], rect[3]);
       } catch { canvas.width = 0; canvas.height = 0; history.continuous = false; return; }
-      history.frames.push({ canvas, time, anchor }); history.bytes += FRAME_BYTES;
+      history.frames.push({ canvas, time, anchor }); history.bytes += frameBytes;
     }
     function onCommit(video, generation) {
       clearReturn(false); releaseHistory();
@@ -339,6 +380,9 @@
       if (seekCleanup) { epoch++; cleanSeek(); }
       pending = { transaction, callback };
       if (returning || settling) {
+        if (interruptLibrary(returning, transaction, returning?.mode === 'reverse')) {
+          returning.atExit = true; finish(); return true;
+        }
         updateReadingTaskReturn(returning, transaction);
         accelerateNativeDrag(returning, transaction);
         if (returning?.atExit && !settling) finish(); return true;
@@ -367,6 +411,7 @@
         history.frames[0].time <= .001 && time <= (p.frames - 1) / (2 * p.fps) + .001 &&
         history.frames.every((item, index, frames) => !index || item.time - frames[index - 1].time <= MAX_GAP + .0001) &&
         last && Math.abs(last.time - time) < .001;
+      if (interruptLibrary(saved, transaction, canReverse)) { saved.atExit = true; finish(); return true; }
       if (canReverse) {
         saved.mode = 'reverse'; saved.index = history.frames.length - 1;
         saved.startTime = time; saved.elapsed = 0; saved.lastTick = now();
@@ -396,7 +441,7 @@
       },
     });
   }
-  const api = Object.freeze({ create, policies, MAX_BYTES });
+  const api = Object.freeze({ create, policies, libraryPolicy, MAX_BYTES });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   target.ShuanglingHandoff = api;
 })(typeof window !== 'undefined' ? window : globalThis);

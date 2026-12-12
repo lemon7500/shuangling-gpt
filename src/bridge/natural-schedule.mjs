@@ -1,6 +1,7 @@
 // Cadence is measured after a confirmed gesture ends, never from a timeout
 // pretending playback completed. Complete idle breathing clips fill rest;
 // its final clip may extend past the minimum quiet interval.
+import { ambientWeight } from '../lifecycle/action-preferences.mjs';
 export const quietIntervals = Object.freeze({
   working: Object.freeze([7000, 12000]),
   waiting: Object.freeze([60000, 90000]),
@@ -29,12 +30,14 @@ export function quietDelay(state, random = Math.random, frequency = 'normal') {
   return Math.round(low + (high - low) * sample(random));
 }
 
-export function naturalAnimation(state, animations, previous, random = Math.random, { enabled = true, available = ambientActions.map(action => action.name), lastEnded = {}, now = Date.now() } = {}) {
+export function naturalAnimation(state, animations, previous, random = Math.random, { enabled = true, available = ambientActions.map(action => action.name), lastEnded = {}, now = Date.now(), preferences = {} } = {}) {
   const idle = firstAnimation(animations.idle);
   if (state === 'idle') {
     if (!enabled) return idle;
-    const choices = ambientActions.filter(action => available.includes(action.name) && action.name !== previous &&
+    const choices = ambientActions.map(action => ({ ...action, weight: ambientWeight(action.name, action.weight, preferences) }))
+      .filter(action => action.weight > 0 && available.includes(action.name) && action.name !== previous &&
       (!Number.isFinite(lastEnded[action.name]) || now - lastEnded[action.name] >= action.cooldownMs));
+    if (!choices.length) return idle;
     const total = choices.reduce((sum, action) => sum + action.weight, 0);
     let point = sample(random) * total;
     for (const action of choices) { point -= action.weight; if (point < 0) return action.name; }

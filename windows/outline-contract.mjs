@@ -1,7 +1,8 @@
 // The renderer ROI is valid only for the exact locally scanned release media.
-import {readFileSync} from 'node:fs';
+import {copyFileSync, existsSync, lstatSync, readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
+import library from '../vendor/dsh-pet/runtime/electron-helper/shuangling-action-library.cjs';
 
 export const CORE_ANIMATIONS = Object.freeze(['idle', 'running-right', 'running-left', 'waving', 'jumping', 'failed', 'waiting', 'running', 'review']);
 export const AMBIENT_ANIMATIONS = Object.freeze(['reading', 'looking-around', 'stretching-wings']);
@@ -10,6 +11,39 @@ export const MANUAL_VARIANTS = Object.freeze(['running-classic', 'review-classic
 export const DRAG_ANIMATIONS = Object.freeze(['drag-lift', 'drag-hover', 'drag-lower']);
 export const DRAG_ASSET_ROOTS = Object.freeze(['main', 'shuangling']);
 const hash = file => createHash('sha256').update(readFileSync(file)).digest('hex');
+
+// Manual additions are optional. Keep the original, fixed release contract
+// independent: an incomplete add-on never disables an existing companion.
+export function prepareActionLibrary({registry, assetDirectory, targetDirectory, onRejected = () => {}}) {
+  const rows = registry?.animations;
+  if (!Array.isArray(rows) || rows.length > library.LIBRARY_ANIMATIONS.length) {
+    if (registry != null) onRejected('manifest');
+    return [];
+  }
+  const installed = [];
+  for (const name of library.LIBRARY_ANIMATIONS) {
+    const matches = rows.filter(row => row?.name === name);
+    if (!matches.length) continue;
+    const profile = matches.length === 1 && library.libraryProfile(name, matches[0]);
+    if (!profile) { onRejected(name); continue; }
+    try {
+      const source = join(assetDirectory, name + '.webm');
+      const stat = lstatSync(source);
+      if (!stat.isFile() || stat.size <= 1024 || hash(source) !== profile.webmSha256) throw Error('source');
+      if (targetDirectory) {
+        const target = join(targetDirectory, name + '.webm');
+        if (existsSync(target) && !lstatSync(target).isFile()) throw Error('target');
+        if (!existsSync(target) || hash(target) !== profile.webmSha256) {
+          copyFileSync(source, target);
+          if (hash(target) !== profile.webmSha256) throw Error('copy');
+        }
+      }
+      installed.push(profile);
+    } catch { onRejected(name); }
+  }
+  return installed;
+}
+
 export function verifyOutlineAssetContract({profile, manifestPath, assetDirectory, animations}) {
   const names = Array.isArray(animations) ? animations.map(row => row?.name) : [];
   const accepted = [...CORE_ANIMATIONS, ...AMBIENT_ANIMATIONS, ...MANUAL_VARIANTS, ...DRAG_ANIMATIONS];

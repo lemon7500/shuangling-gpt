@@ -73,6 +73,12 @@
       .pet-hit.dragging {
         cursor: grabbing;
       }
+      /* 悬停名字沿用面板的本地字体，固定小字号，不随角色大小放大。 */
+      html.shuangling-profile .pet-tooltip {
+        font-family: var(--shuangling-font-family);
+        font-size: 12px;
+        font-weight: 400;
+      }
       /* 余额气泡：与浏览器 overlay 同一套视觉（白色圆润泡 + 峰/谷/错误着色）。
          尺寸分两类锚点：盒子（宽度/内边距/圆角/尾巴/阴影/行间距）锚在字号 --f 上——字号调大盒子同步变大，
          文字不会顶出白底；位置（bottom 偏移）仍锚在宠物宽度 var(--pet-size)，气泡始终贴着宠物头顶。
@@ -276,6 +282,7 @@
     <script src="./shuangling-handoff.js"></script>
     <script src="./shuangling-drag.js"></script>
     <script src="./shuangling-manual-variants.js"></script>
+    <script src="./shuangling-name.js"></script>
     <script src="./panel-i18n.js"></script>
     <script src="./constants.js"></script>
     <script src="./shuangling-bubble.js"></script>

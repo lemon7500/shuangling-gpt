@@ -17,6 +17,7 @@ button:active:not(:disabled){filter:brightness(.97)}
 .avatar img{display:block;width:100%;height:100%;object-fit:cover}
 .identity{min-width:0;flex:1}
 h1{margin:0;font-size:16px;line-height:23px;font-weight:650;letter-spacing:.2px}
+.identity h1{display:flex;align-items:baseline;min-width:0;gap:3px}#companion-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.identity .version{flex:none}
 .version{font-size:10px;color:#9c8aa9;font-weight:500;margin-left:3px;letter-spacing:0}
 .identity p{margin:3px 0 0;font-size:11px;line-height:16px;color:var(--muted);display:flex;align-items:center;gap:6px}
 .status-dot{width:5px;height:5px;background:#aa9caf;border-radius:50%;display:inline-block;flex:none}
@@ -44,6 +45,7 @@ h2{margin:0;color:#63566f;font-size:11px;line-height:16px;font-weight:600}
 .task-line strong{font-size:14px;line-height:20px;font-weight:600;min-width:0}
 .small-button{background:var(--purple);color:white;border:1px solid var(--purple);border-radius:8px;font-size:12px;line-height:17px;padding:5px 9px;white-space:nowrap;flex:none}
 .small-button:hover:not(:disabled){background:var(--purple-dark);border-color:var(--purple-dark)}
+.name-card input{display:block;width:100%;min-width:0;border:1px solid #ded5e7;border-radius:8px;padding:7px 9px;background:#fff;color:var(--purple-dark);margin:6px 0 8px;line-height:20px}.name-card input[aria-invalid=true]{border-color:#ad7c88}.name-count{font-size:10px;color:var(--muted);flex:none}.name-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.name-actions .quiet{flex:1}.name-actions .small-button,.name-reset{font-size:11px;line-height:17px;padding:4px 7px}.name-reset{border:1px solid var(--border);border-radius:8px;background:#fff;color:#87718f;white-space:nowrap}.name-reset:hover:not(:disabled){background:var(--soft)}
 .chat-line{margin:0;color:#9b8ca7;font-size:10px;line-height:15px;display:flex;gap:7px}
 .chat-line span{color:#85758f;font-family:Consolas,monospace}
 .state-hint{border-top:1px solid #e8e0ef;padding-top:7px;margin:8px 0 0;color:#8b769b;font-size:10px;line-height:16px}
@@ -90,6 +92,7 @@ progress::-webkit-progress-value{background:linear-gradient(90deg,#b6a1cb,#8b73a
 .footer button{font-size:12px;border:1px solid var(--border);background:#fff;border-radius:8px;line-height:18px;padding:6px 12px}
 .footer button:hover{background:#f0eaf6;border-color:#d8cce4}
 .footer .footer-home{width:32px;height:32px;padding:6px;color:#95829f}
+.footer .footer-home{flex:none}.footer #hide,.footer #quit{min-width:0;max-width:calc((100% - 48px)/2)}.footer :is(#hide,#quit)>[data-icon-label]{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .footer button:nth-child(2){margin-left:auto}
 .footer .quit{color:#9a7f8c;background:transparent;border-color:transparent;padding-right:5px}
 .footer .quit:hover{background:#f2e9ee;border-color:transparent}
@@ -99,6 +102,8 @@ progress::-webkit-progress-value{background:linear-gradient(90deg,#b6a1cb,#8b73a
 .action-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .action-grid button{background:#fff;border:1px solid var(--border);border-radius:10px;min-height:69px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;font-size:13px;padding:9px 3px;color:#82708f}
 .action-grid button:hover:not(:disabled){background:#f1eaf8;border-color:#cbbbdc;color:#6f5289;box-shadow:0 2px 6px #8b73a611}
+.has-library .action-grid{gap:6px 8px;margin-top:4px}
+.has-library .action-grid button.icon-label-button{min-height:59px;gap:3px;padding:6px 3px}
 .action-icon{font-family:"Segoe UI Symbol","Microsoft YaHei UI",sans-serif;color:#a38ab9;font-size:22px;line-height:26px;font-weight:400}
 .interaction-note{display:flex;align-items:flex-start;gap:8px;padding:12px 10px;background:#f0ebf6;border-radius:10px;margin-top:14px}
 .note-mark{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;flex:none;border:1px solid #b5a3c5;border-radius:50%;color:#a28bb5;font-size:9px;margin-top:2px}
@@ -132,3 +137,5 @@ input[type=range]::-webkit-slider-thumb{appearance:none;background:#fff;border:2
 .footer{padding-top:7px;padding-bottom:8px}
 .tabs{padding-bottom:7px}
 }
+
+.action-preferences summary{cursor:pointer;font-weight:600}.action-preferences .setting-row{gap:10px}.action-preferences label{overflow-wrap:anywhere}.action-preferences select{max-width:148px;min-width:0}

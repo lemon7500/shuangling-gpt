@@ -98,8 +98,9 @@ test('continuing a bookmark crosses month boundaries with distinct saved, reopen
   assert.equal(view.notes[0].resolved, true); assert.equal(view.notes[0].intent, 'continue');
   const settled = page(view, '2026-11-04');
   assert.equal(settled.facts[0].action, 'resolved');
-  assert.ok(settled.body['zh-CN'].includes('标为告一段落'));
-  assert.ok(settled.body['zh-TW'].includes('標為告一段落'));
+  assert.match(settled.body['zh-CN'], /(?:标为|选了)告一段落/);
+  assert.match(settled.body['zh-TW'], /(?:標為|選了)告一段落/);
+  for (const language of languages) assert.ok(settled.body[language].includes('下一次继续整理 / next time'));
   assert.ok(settled.body.en.includes('settled for now'));
   await f.service.command({ type: 'memory.select', date: '2026-11-04' });
   f.set(local(2026, 12, 10)); await f.restart();

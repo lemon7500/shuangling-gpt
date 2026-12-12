@@ -1,10 +1,14 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { STORY_IDS } from './stories.mjs';
+import { composeDailyNarrative, validNarrativeRecipe, copyNarrativeRecipe } from './daily-narrative.mjs';
 
 const LANGUAGES = ['zh-CN', 'zh-TW', 'en'];
 const INTENTS = ['none', 'remember', 'continue'];
 const MAX_ENTRIES = 365;
 const MAX_DAYS = 90;
-const MAX_FACTS = 6;
+const MAX_FACTS = 12;
+const MAX_MOMENTS = 5;
+const MAX_ACTIVITIES = 16;
 const MAX_TEXT = 1000;
 const MAX_EXCERPT = 240;
 const MAX_ROUNDS_PER_DAY = 128;
@@ -12,6 +16,7 @@ const plain = value => !!value && typeof value === 'object' && !Array.isArray(va
 const epoch = value => Number.isSafeInteger(value) && value >= 0;
 const count = (value, max = 1_000_000) => Number.isSafeInteger(value) && value >= 0 && value <= max;
 const id = value => typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value);
+const momentId = value => typeof value === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value);
 const factId = value => typeof value === 'string' && /^[a-zA-Z0-9:_-]{1,120}$/.test(value);
 const text = (value, max = MAX_TEXT, empty = false) => typeof value === 'string' && value.length <= max &&
   (empty || value.trim().length > 0) && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value);
@@ -50,6 +55,9 @@ export function validMemoryCommand(input) {
   if (!plain(input)) return false;
   switch (input.type) {
     case 'memory.configure': return keysAre(input, ['type', 'enabled', 'reminders']) && typeof input.enabled === 'boolean' && typeof input.reminders === 'boolean';
+    case 'memory.moment.create': return keysAre(input, ['type', 'text']) && text(input.text, MAX_EXCERPT);
+    case 'memory.moment.update': return keysAre(input, ['type', 'date', 'id', 'text']) && validMemoryDate(input.date) && momentId(input.id) && text(input.text, MAX_EXCERPT);
+    case 'memory.moment.delete': return keysAre(input, ['type', 'date', 'id']) && validMemoryDate(input.date) && momentId(input.id);
     case 'memory.select': case 'memory.delete': return keysAre(input, ['type', 'date']) && validMemoryDate(input.date);
     case 'memory.reply': return keysAre(input, ['type', 'date', 'text']) && validMemoryDate(input.date) && text(input.text, MAX_TEXT, true);
     case 'memory.edit': return keysAre(input, ['type', 'date', 'language', 'text']) && validMemoryDate(input.date) && LANGUAGES.includes(input.language) && text(input.text);
@@ -62,12 +70,16 @@ export function validMemoryCommand(input) {
 }
 
 export function createMemories(at) {
-  return { version: 1, enabled: true, reminders: true, since: at, enabledSince: at, selectedDate: null,
+  return { version: 2, enabled: true, reminders: true, since: at, enabledSince: at, selectedDate: null,
     entries: [], days: [], generatedDates: [], claimedDates: [], dismissed: [] };
 }
 
 function validateFact(value) {
-  if (!plain(value) || !factId(value.id) || !['bookmark', 'focus', 'round', 'reply'].includes(value.kind)) return false;
+  if (!plain(value) || !factId(value.id) || !['bookmark', 'focus', 'round', 'reply', 'moment', 'story', 'interaction'].includes(value.kind)) return false;
+  if (value.kind === 'moment') return keysAre(value, ['id', 'kind', 'momentId', 'text', 'createdAt', 'updatedAt']) && momentId(value.momentId) && value.id === `moment:${value.momentId}` && text(value.text, MAX_EXCERPT) &&
+    epoch(value.createdAt) && epoch(value.updatedAt) && value.updatedAt >= value.createdAt;
+  if (value.kind === 'story') return keysAre(value, ['id', 'kind', 'storyId', 'action']) && STORY_IDS.includes(value.storyId) && ['opened', 'favorite'].includes(value.action) && value.id === `story:${value.storyId}:${value.action}`;
+  if (value.kind === 'interaction') return keysAre(value, ['id', 'kind', 'action']) && ['click', 'drag'].includes(value.action) && value.id === `interaction:${value.action}`;
   if (value.kind === 'bookmark') return id(value.noteId) && text(value.text, MAX_EXCERPT) &&
     (value.action === undefined || ['saved', 'revisited', 'resolved'].includes(value.action));
   if (value.kind === 'reply') return validMemoryDate(value.sourceDate) && text(value.text, MAX_EXCERPT);
@@ -75,6 +87,9 @@ function validateFact(value) {
   return count(value.count, MAX_ROUNDS_PER_DAY) && value.count > 0;
 }
 function copyFact(value) {
+  if (value.kind === 'moment') return { id: value.id, kind: value.kind, momentId: value.momentId, text: value.text, createdAt: value.createdAt, updatedAt: value.updatedAt };
+  if (value.kind === 'story') return { id: value.id, kind: value.kind, storyId: value.storyId, action: value.action };
+  if (value.kind === 'interaction') return { id: value.id, kind: value.kind, action: value.action };
   if (value.kind === 'bookmark') return { id: value.id, kind: value.kind, noteId: value.noteId, text: value.text,
     ...(value.action === undefined ? {} : { action: value.action }) };
   if (value.kind === 'reply') return { id: value.id, kind: value.kind, sourceDate: value.sourceDate, text: value.text };
@@ -85,7 +100,7 @@ function copyFact(value) {
 export function restoreMemories(value, at) {
   if (value === undefined) return createMemories(at);
   const validDates = (values, max) => Array.isArray(values) && values.length <= max && values.every(validMemoryDate) && new Set(values).size === values.length;
-  if (!plain(value) || value.version !== 1 || typeof value.enabled !== 'boolean' || typeof value.reminders !== 'boolean' || !epoch(value.since) ||
+  if (!plain(value) || ![1, 2].includes(value.version) || typeof value.enabled !== 'boolean' || typeof value.reminders !== 'boolean' || !epoch(value.since) ||
       !epoch(value.enabledSince) || value.enabledSince < value.since || !(value.selectedDate === null || validMemoryDate(value.selectedDate)) ||
       !validDates(value.generatedDates, 730) || !validDates(value.claimedDates, 180) || !Array.isArray(value.dismissed) || value.dismissed.length > 360 ||
       !value.dismissed.every(factId) || !Array.isArray(value.entries) || value.entries.length > MAX_ENTRIES || !Array.isArray(value.days) || value.days.length > MAX_DAYS) throw fail();
@@ -93,7 +108,11 @@ export function restoreMemories(value, at) {
     if (!plain(entry) || !validMemoryDate(entry.date) || !validTranslations(entry.title) || !validTranslations(entry.body) ||
         !text(entry.reply, MAX_TEXT, true) || typeof entry.read !== 'boolean' || !epoch(entry.updatedAt) || !Array.isArray(entry.facts) || entry.facts.length > MAX_FACTS ||
         !entry.facts.every(validateFact) || new Set(entry.facts.map(f => f.id)).size !== entry.facts.length ||
-        !plain(entry.edited) || Object.entries(entry.edited).some(([language, edited]) => !LANGUAGES.includes(language) || edited !== true)) throw fail();
+        !plain(entry.edited) || Object.entries(entry.edited).some(([language, edited]) => !LANGUAGES.includes(language) || edited !== true) ||
+        (entry.narrative !== undefined && (value.version !== 2 || !validNarrativeRecipe(entry.narrative))) ||
+        (value.version === 1 && entry.facts.some(fact => ['moment', 'story', 'interaction'].includes(fact.kind))) ||
+        (entry.narrative === undefined && entry.facts.some(fact => ['moment', 'story', 'interaction'].includes(fact.kind))) ||
+        entry.facts.filter(fact => fact.kind === 'moment').length > MAX_MOMENTS) throw fail();
   }
   if (new Set(value.entries.map(entry => entry.date)).size !== value.entries.length) throw fail();
   if (value.entries.some(entry => !value.generatedDates.includes(entry.date)) ||
@@ -106,15 +125,23 @@ export function restoreMemories(value, at) {
           (note.action !== undefined && !['saved', 'revisited', 'resolved'].includes(note.action))) ||
         new Set(day.bookmarks.map(n => n.noteId)).size !== day.bookmarks.length || !Array.isArray(day.replies) || day.replies.length > 4 ||
         day.replies.some(reply => !plain(reply) || !validMemoryDate(reply.sourceDate) || !text(reply.text, MAX_EXCERPT))) throw fail();
+    if (value.version === 2 && (!Array.isArray(day.moments) || day.moments.length > MAX_MOMENTS ||
+      day.moments.some(moment => !keysAre(moment, ['id', 'text', 'createdAt', 'updatedAt']) || !momentId(moment.id) || !text(moment.text, MAX_EXCERPT) || !epoch(moment.createdAt) || !epoch(moment.updatedAt) || moment.updatedAt < moment.createdAt) ||
+      new Set(day.moments.map(moment => moment.id)).size !== day.moments.length || !Array.isArray(day.activities) || day.activities.length > MAX_ACTIVITIES ||
+      day.activities.some(activity => !['story', 'interaction'].includes(activity?.kind) || !validateFact(activity)) ||
+      new Set(day.activities.map(activity => activity.id)).size !== day.activities.length)) throw fail();
   }
   if (new Set(value.days.map(day => day.date)).size !== value.days.length) throw fail();
-  return { version: 1, enabled: value.enabled, reminders: value.reminders, since: value.since, enabledSince: value.enabledSince,
+  return { version: 2, enabled: value.enabled, reminders: value.reminders, since: value.since, enabledSince: value.enabledSince,
     selectedDate: value.selectedDate, entries: value.entries.map(entry => ({ date: entry.date, title: copyTranslations(entry.title), body: copyTranslations(entry.body),
-      reply: entry.reply, read: entry.read, facts: entry.facts.map(copyFact), updatedAt: entry.updatedAt, edited: { ...entry.edited } })),
+      reply: entry.reply, read: entry.read, facts: entry.facts.map(copyFact), updatedAt: entry.updatedAt, edited: { ...entry.edited },
+      ...(entry.narrative === undefined ? {} : { narrative: copyNarrativeRecipe(entry.narrative) }) })),
     days: value.days.map(day => ({ date: day.date, focusMinutes: day.focusMinutes, focusCount: day.focusCount,
       roundHashes: [...day.roundHashes], bookmarks: day.bookmarks.map(note => ({ noteId: note.noteId, text: note.text,
         ...(note.action === undefined ? {} : { action: note.action }) })),
-      replies: day.replies.map(reply => ({ sourceDate: reply.sourceDate, text: reply.text })) })),
+      replies: day.replies.map(reply => ({ sourceDate: reply.sourceDate, text: reply.text })),
+      moments: value.version === 2 ? day.moments.map(moment => ({ id: moment.id, text: moment.text, createdAt: moment.createdAt, updatedAt: moment.updatedAt })) : [],
+      activities: value.version === 2 ? day.activities.map(copyFact) : [] })),
     generatedDates: [...value.generatedDates], claimedDates: [...value.claimedDates], dismissed: [...value.dismissed] };
 }
 
@@ -124,7 +151,7 @@ function dayFor(memories, at, observedAt = at) {
   if (dateDistance(today, date) > 89 || memories.generatedDates.includes(date)) return null;
   let day = memories.days.find(value => value.date === date);
   if (!day) {
-    day = { date, focusMinutes: 0, focusCount: 0, roundHashes: [], bookmarks: [], replies: [] };
+    day = { date, focusMinutes: 0, focusCount: 0, roundHashes: [], bookmarks: [], replies: [], moments: [], activities: [] };
     memories.days.push(day);
     memories.days.sort((a, b) => a.date.localeCompare(b.date));
     if (memories.days.length > MAX_DAYS) memories.days.splice(0, memories.days.length - MAX_DAYS);
@@ -160,6 +187,25 @@ export function recordMemoryBookmark(memories, note, at, action = 'saved') {
     day.bookmarks.push(value);
   }
   return true;
+}
+
+export function recordMemoryStory(memories, storyId, action, at) {
+  if (!STORY_IDS.includes(storyId) || !['opened', 'favorite'].includes(action)) return false;
+  const day = dayFor(memories, at);
+  if (!day) return false;
+  const activity = { id: `story:${storyId}:${action}`, kind: 'story', storyId, action };
+  if (day.activities.some(item => item.id === activity.id) || day.activities.length >= MAX_ACTIVITIES) return false;
+  day.activities.push(activity); return true;
+}
+
+/** Receipts are supplied only by the local bridge, never by a renderer route. */
+export function recordMemoryInteraction(memories, event, observedAt) {
+  if (!keysAre(event, ['id', 'kind', 'at']) || typeof event.id !== 'string' || !/^[A-Za-z0-9_.:-]{1,160}$/.test(event.id) || !['click', 'drag'].includes(event.kind) || !epoch(event.at)) throw fail('invalid-memory-event');
+  const day = dayFor(memories, event.at, observedAt);
+  if (!day) return false;
+  const activity = { id: `interaction:${event.kind}`, kind: 'interaction', action: event.kind };
+  if (day.activities.some(item => item.id === activity.id) || day.activities.length >= MAX_ACTIVITIES) return false;
+  day.activities.push(activity); return true;
 }
 
 function storyFor(date, facts) {
@@ -218,13 +264,21 @@ function storyFor(date, facts) {
   return { title: translations(titles[variant]), body: translations(bodies) };
 }
 function factsFor(day) {
-  const facts = [];
+  // A deliberate moment has no second source store after materialisation, so
+  // reserve space for every one before selecting other bounded day fragments.
+  const facts = day.moments.map(moment => ({ id: `moment:${moment.id}`, kind: 'moment', momentId: moment.id,
+    text: moment.text, createdAt: moment.createdAt, updatedAt: moment.updatedAt }));
   if (day.focusCount) facts.push({ id: `focus:${day.date}`, kind: 'focus', minutes: day.focusMinutes, count: day.focusCount });
   if (day.roundHashes.length) facts.push({ id: `round:${day.date}`, kind: 'round', count: day.roundHashes.length });
   if (day.replies.length) {
     const reply = day.replies.at(-1); facts.push({ id: `reply:${reply.sourceDate}`, kind: 'reply', ...reply });
   }
-  for (const note of day.bookmarks.slice(-(MAX_FACTS - facts.length))) facts.push({ id: `note:${note.noteId}`, kind: 'bookmark', ...note });
+  const room = MAX_FACTS - facts.length;
+  if (room > 0) for (const note of day.bookmarks.slice(-room)) facts.push({ id: `note:${note.noteId}`, kind: 'bookmark', ...note });
+  for (const activity of day.activities) {
+    if (facts.length >= MAX_FACTS) break;
+    facts.push(copyFact(activity));
+  }
   return facts;
 }
 
@@ -237,7 +291,7 @@ export function advanceMemories(memories, at) {
     if (memories.entries.length >= MAX_ENTRIES) break;
     const facts = factsFor(day);
     if (facts.length) {
-      const story = storyFor(day.date, facts);
+      const story = composeDailyNarrative({ date: day.date, facts, previousEntries: memories.entries });
       memories.entries.push({ date: day.date, ...story, facts, reply: '', read: false, updatedAt: at, edited: {} });
       memories.generatedDates.push(day.date);
       changed = true;
@@ -250,8 +304,8 @@ export function advanceMemories(memories, at) {
   }
   // Already materialized ledgers retain only bounded opaque deduplication
   // proof; quoted text lives in one dated page, not a second hidden copy.
-  for (const day of memories.days) if (memories.generatedDates.includes(day.date) && (day.bookmarks.length || day.replies.length)) {
-    day.bookmarks = []; day.replies = []; changed = true;
+  for (const day of memories.days) if (memories.generatedDates.includes(day.date) && (day.bookmarks.length || day.replies.length || day.moments.length || day.activities.length)) {
+    day.bookmarks = []; day.replies = []; day.moments = []; day.activities = []; changed = true;
   }
   return changed;
 }
@@ -270,8 +324,11 @@ function promptFor(memories, notes, at) {
   return note ? { id: `continue:${today}:${note.id}`, kind: 'continue', noteId: note.id } : null;
 }
 export function memoriesView(memories, notes, at) {
+  const date = localMemoryDate(at), today = memories.days.find(day => day.date === date);
   return { enabled: memories.enabled, reminders: memories.reminders, since: memories.since, selectedDate: memories.selectedDate,
     limitReached: memories.entries.length >= MAX_ENTRIES,
+    today: { date, moments: (today?.moments ?? []).map(moment => ({ ...moment })),
+      canAdd: memories.enabled && memories.entries.length < MAX_ENTRIES && !memories.generatedDates.includes(date) && (today?.moments.length ?? 0) < MAX_MOMENTS },
     entries: memories.entries.map(entry => ({ date: entry.date, title: { ...entry.title }, body: { ...entry.body }, reply: entry.reply, read: entry.read,
       facts: entry.facts.map(copyFact), updatedAt: entry.updatedAt })), prompt: promptFor(memories, notes, at) };
 }
@@ -289,7 +346,9 @@ function rememberDismissed(memories, promptId, at) {
   memories.claimedDates = memories.claimedDates.slice(-180);
 }
 function rebuildEntry(entry, at, removedQuotes = []) {
-  const story = storyFor(entry.date, entry.facts);
+  const story = entry.narrative
+    ? composeDailyNarrative({ date: entry.date, facts: entry.facts, recipe: entry.narrative })
+    : storyFor(entry.date, entry.facts);
   entry.title = story.title;
   for (const language of LANGUAGES) {
     if (!entry.edited[language]) entry.body[language] = story.body[language];
@@ -315,7 +374,56 @@ export function purgeMemoryBookmark(memories, noteId, at, fullText = '') {
   return changed;
 }
 
+/** New recipes follow source corrections; legacy pages keep historical snapshots. */
+export function updateMemoryBookmark(memories, noteId, newText, at, previousText = '') {
+  const value = excerpt(newText);
+  let changed = false;
+  for (const day of memories.days) for (const note of day.bookmarks) {
+    if (note.noteId !== noteId || note.text === value) continue;
+    note.text = value; changed = true;
+  }
+  for (const entry of memories.entries) {
+    if (!entry.narrative) continue;
+    const linked = entry.facts.filter(fact => fact.kind === 'bookmark' && fact.noteId === noteId && fact.text !== value);
+    if (!linked.length) continue;
+    const removed = [previousText, ...linked.map(fact => fact.text)];
+    for (const fact of linked) fact.text = value;
+    rebuildEntry(entry, at, removed); changed = true;
+  }
+  return changed;
+}
+
+function applyMomentCommand(memories, input, at) {
+  if (input.type === 'memory.moment.create') {
+    if (!memories.enabled) throw fail('memory-recording-disabled');
+    if (memories.entries.length >= MAX_ENTRIES) throw fail('memory-limit-reached');
+    const day = dayFor(memories, at);
+    if (!day) throw fail('memory-moment-unavailable');
+    if (day.moments.length >= MAX_MOMENTS) throw fail('memory-moments-limit');
+    day.moments.push({ id: randomUUID(), text: input.text.trim(), createdAt: at, updatedAt: at });
+    return true;
+  }
+  const day = memories.days.find(day => day.date === input.date);
+  const entry = memories.entries.find(entry => entry.date === input.date);
+  const pending = day?.moments.find(moment => moment.id === input.id);
+  const fact = entry?.facts.find(fact => fact.kind === 'moment' && fact.momentId === input.id);
+  if (!pending && !fact) throw fail('memory-moment-not-found');
+  const previous = (pending ?? fact).text;
+  if (input.type === 'memory.moment.update') {
+    const value = input.text.trim();
+    if (value === previous) return false;
+    if (pending) { pending.text = value; pending.updatedAt = Math.max(at, pending.createdAt); }
+    if (fact) { fact.text = value; fact.updatedAt = Math.max(at, fact.createdAt); }
+  } else {
+    if (pending) day.moments = day.moments.filter(moment => moment.id !== input.id);
+    if (fact) entry.facts = entry.facts.filter(item => item !== fact);
+  }
+  if (fact) rebuildEntry(entry, at, [previous]);
+  return true;
+}
+
 export function applyMemoryCommand(memories, notes, input, at) {
+  if (input.type.startsWith('memory.moment.')) return applyMomentCommand(memories, input, at);
   if (input.type === 'memory.configure') {
     const changed = memories.enabled !== input.enabled || memories.reminders !== input.reminders;
     if (!memories.enabled && input.enabled) memories.enabledSince = at;

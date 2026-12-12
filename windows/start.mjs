@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, unlinkSync, appendF
 import { fileURLToPath } from 'node:url';
 import { basename, dirname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
-import { verifyOutlineAssetContract } from './outline-contract.mjs';
+import { prepareActionLibrary, verifyOutlineAssetContract } from './outline-contract.mjs';
 import { getLifecyclePreferences, getLifecycleSession, markManualStart, markManualStop } from '../src/lifecycle/index.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -220,6 +220,14 @@ async function main() {
     void (async () => { if (code === 0) await markManualStop({ projectRoot, dataDir }); await shutdown('桌宠宿主退出'); })()
       .catch(() => void shutdown('桌宠宿主退出'));
   } });
+  // The host can show its existing idle clip while these optional files are
+  // checked. No new video is opened by a decoder until the user requests it.
+  const actionLibrary = prepareActionLibrary({
+    registry: readJson(join(here, 'action-library.json')),
+    assetDirectory: join(here, 'assets', 'shuangling'),
+    targetDirectory: join(dshHome, 'dsh-pet', 'main-animation', 'webm'),
+    onRejected: name => log('已跳过校验失败的可选动作：' + name),
+  });
   for (let attempt = 0; attempt < 150; attempt++) {
     if (closing) return;
     const runtime = readJson(runtimeFile);
@@ -228,7 +236,7 @@ async function main() {
     await delay(100);
   }
   const { startBridge } = await import('../src/bridge/index.mjs');
-  bridge = await startBridge({ projectRoot, dataDir, dshHome, threadId: config.defaultThreadId, petId: config.petId, animationMap: config.animationMap,
+  bridge = await startBridge({ projectRoot, dataDir, dshHome, threadId: config.defaultThreadId, petId: config.petId, animationMap: config.animationMap, actionLibrary,
     // A one-run local update may retain takeover without editing saved pause.
     initialPreempted: process.env.SHUANGLING_KEEP_MANUAL_CONTROL === '1',
     onShutdown: () => void shutdown() });

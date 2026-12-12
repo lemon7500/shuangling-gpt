@@ -1,11 +1,14 @@
 'use strict';
+const actionPreferencesPolicy = require('./shuangling-action-preferences.js');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { readFileSync } = require('node:fs');
 const { panelBounds } = require('./panel-position.cjs');
 const { createDeskController } = require('./desk-main.cjs');
-const ACTIONS = new Set(['idle', 'running-left', 'running-right', 'waving', 'jumping', 'failed', 'waiting', 'running', 'review', 'reading', 'looking-around', 'stretching-wings']);
-const OPTIONAL_ACTIONS = new Set(['reading', 'looking-around', 'stretching-wings']);
+const { normalizeName } = require('./shuangling-name.js');
+const { LIBRARY_ANIMATIONS, libraryProfile } = require('./shuangling-action-library.cjs');
+const OPTIONAL_ACTIONS = new Set(['reading', 'looking-around', 'stretching-wings', ...LIBRARY_ANIMATIONS]);
+const ACTIONS = new Set(['idle', 'running-left', 'running-right', 'waving', 'jumping', 'failed', 'waiting', 'running', 'review', ...OPTIONAL_ACTIONS]);
 const CHANNELS = ['shuangling-panel:snapshot', 'shuangling-panel:command'];
 const safeText = value => typeof value === 'string' ? value.slice(0, 160) : null;
 const safeName = value => typeof value === 'string' ? value.replace(/[\s\u0000-\u001f\u007f-\u009f]+/gu, ' ').trim().slice(0, 200) || null : null;
@@ -18,13 +21,15 @@ function trustedFrame(event, win, expectedUrl) {
 function validateCommand(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const keys = Object.keys(value);
-  const only = allowed => keys.every(key => allowed.includes(key));
+  const only = (fields, optional = []) => fields.every(key => Object.hasOwn(value, key)) && keys.every(key => fields.includes(key) || optional.includes(key));
   if (['pause', 'resume', 'home', 'hide', 'advanced', 'quit'].includes(value.type) && only(['type'])) return { type: value.type };
   if (value.type === 'autoLaunch' && only(['type', 'enabled']) && typeof value.enabled === 'boolean') return { type: value.type, enabled: value.enabled };
   if (value.type === 'language' && only(['type', 'language']) && ['zh-CN', 'zh-TW', 'en'].includes(value.language)) return { type: value.type, language: value.language };
+  if (value.type === 'companionName' && only(['type', 'name']) && normalizeName(value.name) !== null) return { type: value.type, name: normalizeName(value.name) };
   if (value.type === 'desk' && only(['type', 'tab']) && ['focus', 'journal', 'notes'].includes(value.tab)) return { type: value.type, tab: value.tab };
   if (value.type === 'ambient' && only(['type', 'enabled', 'frequency']) && typeof value.enabled === 'boolean' && ['quiet', 'normal', 'lively'].includes(value.frequency)) return { type: value.type, enabled: value.enabled, frequency: value.frequency };
-  if (value.type === 'animation' && only(['type', 'name']) && ACTIONS.has(value.name)) return { type: value.type, name: value.name };
+  if(value.type==='actionPreference'&&only(['type','group','name','value'])&&Object.hasOwn(actionPreferencesPolicy.groups,value.group)&&actionPreferencesPolicy.groups[value.group].includes(value.name)&&actionPreferencesPolicy.choices[value.group].includes(value.value))return {type:value.type,group:value.group,name:value.name,value:value.value};
+  if(value.type==='animation'&&only(['type','name'],['variantPreference'])&&ACTIONS.has(value.name)&&(!Object.hasOwn(value,'variantPreference')||['auto','current','classic'].includes(value.variantPreference)&&['running','review','waiting'].includes(value.name)))return {type:value.type,name:value.name,...(value.variantPreference?{variantPreference:value.variantPreference}:{})};
   if (value.type === 'usageThread' && only(['type', 'threadId']) && typeof value.threadId === 'string' && /^[A-Za-z0-9_-]{1,120}$/.test(value.threadId)) return { type: value.type, threadId: value.threadId };
   if (value.type === 'appearance' && only(['type', 'size', 'corner', 'marginX', 'marginY']) && Number.isFinite(value.size) && value.size >= 160 && value.size <= 1200 && ['top-left', 'top-right', 'bottom-left', 'bottom-right'].includes(value.corner) && [value.marginX, value.marginY].every(n => Number.isFinite(n) && n >= 0 && n <= 3000)) {
     return { type: value.type, size: value.size, corner: value.corner, marginX: value.marginX, marginY: value.marginY };
@@ -48,7 +53,7 @@ function sanitizeSnapshot({ state, usage, account, appearance, preferences, erro
     control: { paused: control.paused === true, preempted: control.preempted === true, issue: safeText(control.issue) },
     availableAnimations: Array.isArray(state?.availableAnimations) ? [...new Set(state.availableAnimations.filter(name => ACTIONS.has(name)))].slice(0, ACTIONS.size) : [],
     appearance: { size: number(appearance?.size), position: { corner: safeText(appearance?.position?.corner), marginX: number(appearance?.position?.marginX), marginY: number(appearance?.position?.marginY) }, display: safeText(appearance?.display), metrics: {} },
-    preferences: { autoLaunch: typeof preferences?.autoLaunch === 'boolean' ? preferences.autoLaunch : null, language: ['zh-CN', 'zh-TW', 'en'].includes(preferences?.language) ? preferences.language : 'zh-CN', ambientEnabled: preferences?.ambientEnabled !== false, ambientFrequency: ['quiet', 'normal', 'lively'].includes(preferences?.ambientFrequency) ? preferences.ambientFrequency : 'normal', lifecycle: {} },
+    preferences: { autoLaunch: typeof preferences?.autoLaunch === 'boolean' ? preferences.autoLaunch : null, language: ['zh-CN', 'zh-TW', 'en'].includes(preferences?.language) ? preferences.language : 'zh-CN', companionName: normalizeName(preferences?.companionName) ?? '', actionPreferences: actionPreferencesPolicy.normalize(preferences?.actionPreferences), ambientEnabled: preferences?.ambientEnabled !== false, ambientFrequency: ['quiet', 'normal', 'lively'].includes(preferences?.ambientFrequency) ? preferences.ambientFrequency : 'normal', lifecycle: {} },
   };
   if (status.scope === 'codex') {
     result.status.scope = 'codex';
@@ -87,13 +92,22 @@ function managerClient(statePath, fetchImpl = fetch) {
     return url;
   };
   const routes = new Set(['/api/state', '/api/usage', '/api/account-usage', '/api/usage-target', '/api/appearance', '/api/preferences', '/api/settings', '/api/shutdown', '/api/desk']);
+  const deskErrors = new Set(['memory-recording-disabled', 'memory-moments-limit', 'memory-moment-not-found', 'memory-moment-invalid', 'memory-moment-unavailable', 'memory-limit-reached', 'desk-storage-low-space']);
   return {
     settingsUrl: () => capability().href,
     async request(route, body) {
       if (!routes.has(route)) throw new Error('route-not-allowed');
       const base = capability();
       const response = await fetchImpl(new URL(route, base), { method: body === undefined ? 'GET' : 'POST', headers: { 'x-shuangling-token': base.hash.slice(1), ...(body === undefined ? {} : { 'content-type': 'application/json' }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }), redirect: 'error', signal: AbortSignal.timeout(6000) });
-      if (!response.ok) throw new Error('request-unavailable');
+      if (!response.ok) {
+        // Only bounded desk-domain reasons cross the tool-window boundary.
+        // Other routes, server messages and diagnostic details stay private.
+        if (route === '/api/desk' && response.status === 400) {
+          const value = await response.json().catch(() => null);
+          if (deskErrors.has(value?.error)) throw new Error(value.error);
+        }
+        throw new Error('request-unavailable');
+      }
       return response.json();
     },
   };
@@ -192,6 +206,8 @@ function createPanelController({ BrowserWindow, ipcMain, screen, shell, statePat
       }
       else if (v.type === 'autoLaunch') await client.request('/api/preferences', { autoLaunch: v.enabled });
       else if (v.type === 'language') await client.request('/api/preferences', { language: v.language });
+      else if (v.type === 'companionName') await client.request('/api/preferences', { companionName: v.name });
+      else if(v.type==='actionPreference')await client.request('/api/preferences',{actionPreferences:{[v.group]:{[v.name]:v.value}}});
       else if (v.type === 'ambient') await client.request('/api/preferences', { ambientEnabled: v.enabled, ambientFrequency: v.frequency });
       else if (v.type === 'desk') {
         const handoff = { ...target };
@@ -207,12 +223,20 @@ function createPanelController({ BrowserWindow, ipcMain, screen, shell, statePat
       else if (v.type === 'advanced') await shell.openExternal(client.settingsUrl());
       else if (v.type === 'quit') { await client.request('/api/shutdown', {}); if (current()) { send({ kind: 'command', command: v }); close('quit'); } }
       else if (v.type === 'animation' || v.type === 'home' || v.type === 'hide') {
+        let profile;
         if (v.type === 'animation' && OPTIONAL_ACTIONS.has(v.name)) {
           const state = await client.request('/api/state');
           if (!Array.isArray(state?.availableAnimations) || !state.availableAnimations.includes(v.name)) return { ok: false, error: 'animation-unavailable' };
+          if (LIBRARY_ANIMATIONS.includes(v.name)) {
+            // Metadata comes only from the authenticated manager. No fields
+            // supplied by the card (URLs, timing, bounds) pass this boundary.
+            const row = Array.isArray(state.actionLibrary) && state.actionLibrary.find(item => item?.name === v.name);
+            profile = libraryProfile(v.name, row);
+            if (!profile) return { ok: false, error: 'animation-unavailable' };
+          }
         }
         if (!current()) return { ok: false, error: 'operation-unavailable' };
-        send({ kind: 'command', command: v });
+        send({ kind: 'command', command: v, ...(profile ? { libraryProfile: profile } : {}) });
         close(v.type === 'animation' ? 'action' : 'dismiss');
       }
       return { ok: true };

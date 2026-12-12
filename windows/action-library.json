@@ -1,0 +1,134 @@
+{
+  "animations": [
+    {
+      "name": "frost-swing",
+      "webmSha256": "0389c2473601f2f220767693de2fb33f29815cfaf01d080bc65644b08b4bc1c8",
+      "frames": 572,
+      "fps": 24,
+      "durationMs": 23833,
+      "alphaBounds": [
+        410,
+        114,
+        945,
+        705
+      ]
+    },
+    {
+      "name": "gentle-curtsy",
+      "webmSha256": "3839f3f384c84a3b67e3be697f27ee09719fcfca1b6e8025c05bca69902e611a",
+      "frames": 168,
+      "fps": 24,
+      "durationMs": 7000,
+      "alphaBounds": [
+        464,
+        201,
+        838,
+        659
+      ]
+    },
+    {
+      "name": "frost-butterfly",
+      "webmSha256": "1abd0f05c1f7fcc91454e73ecc622d65eb36f8fcf72e0bf6e1213f271b906d01",
+      "frames": 185,
+      "fps": 24,
+      "durationMs": 7708,
+      "alphaBounds": [
+        441,
+        201,
+        807,
+        659
+      ]
+    },
+    {
+      "name": "cushion-rest",
+      "webmSha256": "b7534ff6b50f7c3697f9354f17720fb19728639662f8b1209b96547a1ba6084a",
+      "frames": 294,
+      "fps": 24,
+      "durationMs": 12250,
+      "alphaBounds": [
+        384,
+        61,
+        860,
+        667
+      ]
+    },
+    {
+      "name": "eaves-bell",
+      "webmSha256": "75ea3a98e1404b3ea67733a9112ec5c974c2a52660da9518429fdc1b7a5649dd",
+      "frames": 232,
+      "fps": 24,
+      "durationMs": 9667,
+      "alphaBounds": [
+        384,
+        203,
+        863,
+        683
+      ]
+    },
+    {
+      "name": "flower-care",
+      "webmSha256": "e5e12a00a13da4eb7ce0c3dc15eeffc8368342fd7013b8fc6e49948d1f8e37b0",
+      "frames": 242,
+      "fps": 24,
+      "durationMs": 10083,
+      "alphaBounds": [
+        384,
+        203,
+        837,
+        672
+      ]
+    },
+    {
+      "name": "journal-seal",
+      "webmSha256": "78eaa3696cc9938279d339db7182767b886c8d2ff6ff900e34fc6336325e6724",
+      "frames": 234,
+      "fps": 24,
+      "durationMs": 9750,
+      "alphaBounds": [
+        384,
+        200,
+        863,
+        693
+      ]
+    },
+    {
+      "name": "snowfinch-passing",
+      "webmSha256": "e39074fe5b37ad1dced2cb09efb126991a636e0bb5836ddfb06830ba21ee9b7a",
+      "frames": 185,
+      "fps": 24,
+      "durationMs": 7708,
+      "alphaBounds": [
+        384,
+        201,
+        895,
+        698
+      ]
+    },
+    {
+      "name": "autumn-leaf-sweep",
+      "webmSha256": "58f30e8a094965173fed5dd08f5c2244ae5a79ad9be84396b390fdf40bf5f0a1",
+      "frames": 186,
+      "fps": 24,
+      "durationMs": 7750,
+      "alphaBounds": [
+        384,
+        40,
+        830,
+        699
+      ]
+    },
+    {
+      "name": "desk-side-step",
+      "webmSha256": "b3d7657d81467ae9029c85815435717d6ce66a3734240af33ef5393013a6f125",
+      "frames": 104,
+      "fps": 24,
+      "durationMs": 4333,
+      "alphaBounds": [
+        429,
+        200,
+        838,
+        663
+      ]
+    }
+  ]
+}

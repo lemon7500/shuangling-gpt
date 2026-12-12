@@ -44,7 +44,7 @@ test('desk snapshot drops credentials, paths, URLs and arbitrary objects while r
 
 test('desk failed storage replies remain unavailable instead of inventing empty local data', () => {
   for (const failed of [{ ok: false, error: 'desk-storage-unavailable' }, { ok: false, reason: 'PRIVATE-PATH', notes: [{ text: 'PRIVATE-NOTE' }] }]) {
-    assert.deepEqual(sanitizeDeskSnapshot(failed, { language: 'en' }), { ok: false, error: 'desk-unavailable', language: 'en' });
+    assert.deepEqual(sanitizeDeskSnapshot(failed, { language: 'en' }), { ok: false, error: 'desk-unavailable', language: 'en', companionName: '' });
   }
 });
 
@@ -103,7 +103,7 @@ test('a cold failed desk read retains independently available language without e
     };
     const controller = createDeskController(f);
     const result = await controller.snapshot();
-    assert.deepEqual(result, { ok: false, error: failedBy === 'reply' ? 'desk-unavailable' : 'connection-unavailable', language });
+    assert.deepEqual(result, { ok: false, error: failedBy === 'reply' ? 'desk-unavailable' : 'connection-unavailable', language, companionName: '' });
     assert.doesNotMatch(JSON.stringify(result), /PRIVATE-/);
     controller.destroy();
   }
@@ -121,7 +121,7 @@ test('desk snapshots retain last trusted language when preferences disconnect wi
   assert.equal(readable.ok, true); assert.equal(readable.language, 'en');
   assert.equal(readable.notes[0].id, noteId);
   f.client.request = async () => { throw Error('PRIVATE-PATH'); };
-  assert.deepEqual(await controller.snapshot(), { ok: false, error: 'connection-unavailable', language: 'en' });
+  assert.deepEqual(await controller.snapshot(), { ok: false, error: 'connection-unavailable', language: 'en', companionName: '' });
   controller.destroy();
 });
 
@@ -216,8 +216,8 @@ test('desk snapshot and command report backend storage failure and recover on a 
   const event = eventFor(controller.window);
   const snapshot = () => f.ipcMain.handlers.get('shuangling-desk:snapshot')(event);
   const command = () => f.ipcMain.handlers.get('shuangling-desk:command')(event, { type: 'note.create', text: 'manual note' });
-  assert.deepEqual(await snapshot(), { ok: false, error: 'desk-unavailable', language: 'en' });
-  assert.deepEqual(await command(), { ok: false, error: 'desk-unavailable', language: 'en' });
+  assert.deepEqual(await snapshot(), { ok: false, error: 'desk-unavailable', language: 'en', companionName: '' });
+  assert.deepEqual(await command(), { ok: false, error: 'desk-unavailable', language: 'en', companionName: '' });
   failed = false;
   const restored = await snapshot();
   assert.equal(restored.ok, true); assert.equal(restored.notes[0].id, noteId); assert.equal(restored.journal.entries.length, 6);
@@ -367,9 +367,84 @@ test('desk has complete three-language static strings and permits no HTML or net
 test('desk preload exposes only fixed calls and validates enum-only tab notifications with cleanup', () => {
   let api; const listeners = new Map(), invocations = [], sends = [];
   vm.runInNewContext(source('desk-preload.cjs'), { require(name) { assert.equal(name, 'electron'); return { contextBridge: { exposeInMainWorld(name, value) { assert.equal(name, 'shuanglingDesk'); api = value; } }, ipcRenderer: { invoke(...args) { invocations.push(args); }, send(...args) { sends.push(args); }, on(name, handler) { listeners.set(name, handler); }, removeListener(name, handler) { assert.equal(listeners.get(name), handler); listeners.delete(name); } } }; } });
-  assert.deepEqual(Object.keys(api).sort(), ['close', 'command', 'onCloseRequest', 'onTab', 'snapshot']); api.snapshot(); api.command({ type: 'focus.pause' }); api.close(); assert.equal(invocations[0][0], 'shuangling-desk:snapshot'); assert.equal(invocations[1][0], 'shuangling-desk:command'); assert.equal(sends[0][0], 'shuangling-desk:close');
+  assert.deepEqual(Object.keys(api).sort(), ['close', 'command', 'exportMarkdown', 'onCloseRequest', 'onTab', 'snapshot']); api.snapshot(); api.command({ type: 'focus.pause' }); api.close(); assert.equal(invocations[0][0], 'shuangling-desk:snapshot'); assert.equal(invocations[1][0], 'shuangling-desk:command'); assert.equal(sends[0][0], 'shuangling-desk:close');
+  const filter = { language: 'en', query: 'bread', date: '2026-11-05', bookmarkId: noteId }; api.exportMarkdown(filter); assert.equal(invocations[2][0], 'shuangling-desk:export'); assert.equal(invocations[2][1], filter);
   const received = [], stop = api.onTab(value => received.push(value)); const callback = listeners.get('shuangling-desk:tab'); for (const value of [...TABS, 'http://evil.test', {}, null]) callback({}, value); assert.deepEqual(received, TABS); stop(); assert.equal(listeners.size, 0);
   let closeRequests = 0; const stopClose = api.onCloseRequest(() => closeRequests++); listeners.get('shuangling-desk:request-close')({}, { url: 'https://ignored.test' }); assert.equal(closeRequests, 1); stopClose(); assert.equal(listeners.size, 0);
+});
+
+function exportFixture({ response = { markdown: '# A shared day\n\nPlain user text 🥐', filename: 'shuangling-journal-2026-11-05.md' }, dialog, disk, write } = {}) {
+  const f = nativeFixture(), requests = [], dialogs = [], diskReads = [], writes = [];
+  f.client.request = async (route, body) => { requests.push({ route, body }); return typeof response === 'function' ? response(route, body) : response; };
+  const target = 'D:\\synthetic-export\\chosen-by-user.md';
+  const exportIO = {
+    async showSaveDialog(...args) { dialogs.push(args); return dialog ? dialog(...args) : { canceled: false, filePath: target }; },
+    async statfs(dir) { diskReads.push(dir); return disk ? disk(dir) : { bavail: 20 * 1024 ** 3, bsize: 1 }; },
+    async writeFile(...args) { writes.push(args); if (write) return write(...args); },
+  };
+  const controller = createDeskController({ ...f, exportIO });
+  return { ...f, controller, requests, dialogs, diskReads, writes, target, async open() { await controller.open(f.owner, { tab: 'journal' }); return eventFor(controller.window); }, invoke(event, options) { return f.ipcMain.handlers.get('shuangling-desk:export')(event, options); } };
+}
+
+test('Markdown export accepts only fixed filters from its real main frame and no renderer destination', async () => {
+  const f = exportFixture();
+  try {
+    const event = await f.open(), valid = { language: 'en' };
+    for (const invalid of [undefined, null, [], {}, { ...valid, path: f.target }, { ...valid, filename: 'x.md' }, { ...valid, route: '/api/shutdown' }, { ...valid, url: 'https://arbitrary.invalid' }, { language: 'ja' }, { ...valid, query: 'a'.repeat(241) }, { ...valid, query: 1 }, { ...valid, date: '2026-02-30' }, { ...valid, date: '../file' }, { ...valid, bookmarkId: '../file' }, JSON.parse('{"language":"en","__proto__":{"path":"private"}}')]) {
+      assert.deepEqual(await f.invoke(event, invalid), { ok: false, error: 'invalid-desk-recall' });
+    }
+    assert.deepEqual(await f.invoke({ ...event, senderFrame: { url: event.senderFrame.url } }, valid), { ok: false, error: 'invalid-desk-recall' });
+    assert.deepEqual(f.requests, []); assert.deepEqual(f.dialogs, []); assert.deepEqual(f.writes, []);
+    const filter = { language: 'zh-TW', query: '麵包 🥐', date: '2026-11-05', bookmarkId: noteId };
+    const result = await f.invoke(event, filter);
+    assert.deepEqual(result, { ok: true });
+    assert.deepEqual(f.requests, [{ route: '/api/desk/export-markdown', body: filter }]);
+    assert.equal(f.dialogs[0][0], f.controller.window);
+    assert.deepEqual(f.dialogs[0][1], { defaultPath: 'shuangling-journal-2026-11-05.md', filters: [{ name: 'Markdown', extensions: ['md'] }], properties: ['showOverwriteConfirmation'] });
+    assert.deepEqual(f.diskReads, ['D:\\synthetic-export']);
+    assert.deepEqual(f.writes, [[f.target, '# A shared day\n\nPlain user text 🥐', { encoding: 'utf8', mode: 0o600 }]]);
+    assert.doesNotMatch(JSON.stringify(result), /synthetic-export|chosen-by-user/);
+  } finally { f.controller.destroy(); }
+});
+
+test('Markdown export refuses untrusted backend filenames, oversized text and invalid service replies before showing a dialog', async () => {
+  for (const response of [null, {}, { markdown: 'x', filename: '../outside.md' }, { markdown: 'x', filename: 'D:\\private.md' }, { markdown: 'x', filename: 'file.html' }, { markdown: 'x', filename: 'x.md\u0000' }, { markdown: '雪'.repeat(Math.ceil(8 * 1024 ** 2 / 3)), filename: 'x.md' }]) {
+    const f = exportFixture({ response });
+    try { const event = await f.open(); assert.deepEqual(await f.invoke(event, { language: 'en' }), { ok: false, error: 'invalid-export' }); assert.equal(f.dialogs.length, 0); assert.equal(f.writes.length, 0); }
+    finally { f.controller.destroy(); }
+  }
+});
+
+test('Markdown export checks its owner again after the request, save dialog and disk read', async () => {
+  for (const phase of ['request', 'dialog', 'disk']) {
+    const gate = deferred(); let reached;
+    const entered = new Promise(resolve => { reached = resolve; });
+    const f = exportFixture({
+      ...(phase === 'request' ? { response: async () => { reached(); await gate.promise; return { markdown: 'x', filename: 'x.md' }; } } : {}),
+      ...(phase === 'dialog' ? { dialog: async () => { reached(); await gate.promise; return { canceled: false, filePath: 'D:\\synthetic-export\\x.md' }; } } : {}),
+      ...(phase === 'disk' ? { disk: async () => { reached(); await gate.promise; return { bavail: 20 * 1024 ** 3, bsize: 1 }; } } : {}),
+    });
+    try {
+      const event = await f.open(), pending = f.invoke(event, { language: 'en' }); await entered;
+      f.controller.close(); await f.controller.open(f.owner, { tab: 'notes' }); gate.resolve();
+      assert.deepEqual(await pending, { ok: false, error: 'owner-unavailable' }, phase); assert.equal(f.writes.length, 0, phase);
+    } finally { f.controller.destroy(); }
+  }
+});
+
+test('Markdown cancellation, low space, unreadable disk and write failure preserve private content and never return paths', async () => {
+  const cases = [
+    { dialog: async () => ({ canceled: true }), expected: { ok: false, cancelled: true }, writes: 0 },
+    { disk: async () => ({ bavail: 3 * 1024 ** 3, bsize: 1 }), expected: { ok: false, error: 'desk-storage-low-space' }, writes: 0 },
+    { disk: async () => ({ bavail: NaN, bsize: 1 }), expected: { ok: false, error: 'desk-storage-low-space' }, writes: 0 },
+    { disk: async () => { throw Error('PRIVATE-DISK-PATH'); }, expected: { ok: false, error: 'export-unavailable' }, writes: 0 },
+    { write: async () => { throw Error('PRIVATE-WRITE-PATH'); }, expected: { ok: false, error: 'export-unavailable' }, writes: 1 },
+  ];
+  for (const row of cases) {
+    const f = exportFixture(row);
+    try { const event = await f.open(), result = await f.invoke(event, { language: 'en' }); assert.deepEqual(result, row.expected); assert.equal(f.writes.length, row.writes); assert.doesNotMatch(JSON.stringify(result), /PRIVATE|synthetic-export/); }
+    finally { f.controller.destroy(); }
+  }
 });
 
 function rendererFixture({ tab = 'focus', snapshotGate, failed = false } = {}) {

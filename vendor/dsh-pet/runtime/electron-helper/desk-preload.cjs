@@ -2,6 +2,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 const tabs = ['focus', 'journal', 'notes'];
 contextBridge.exposeInMainWorld('shuanglingDesk', Object.freeze({
+  exportMarkdown: options => ipcRenderer.invoke('shuangling-desk:export', options),
   snapshot: () => ipcRenderer.invoke('shuangling-desk:snapshot'),
   command: value => ipcRenderer.invoke('shuangling-desk:command', value),
   close: () => ipcRenderer.send('shuangling-desk:close'),

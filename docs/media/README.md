@@ -1,66 +1,47 @@
-# Preview media / 效果预览 / 效果預覽
+# 动作与面板图集 · 動作與面板圖集 · Gallery
 
-The homepage combines historical v1.8.4 animation GIFs with v1.9.1 panel screenshots. Captures use actual interface code with synthetic demonstration data. Making these previews does not change application animation files or desktop settings.
+[简体中文](../../README.md) · [繁體中文](../i18n/README.zh-TW.md) · [English](../i18n/README.en.md)
 
-## Animations / 动画 / 動畫
+## 主分支 · Main
 
-| Preview | Existing source | Duration | Size |
-| --- | --- | --- | --- |
-| [Idle / 常态 / 常態](shuangling-demo.gif) | `windows/assets/shuangling/idle.webm` | 4.83 s | 2.03 MiB |
-| [Waving / 挥手 / 揮手](shuangling-wave.gif) | `windows/assets/shuangling/waving.webm` | 5.17 s | 1.56 MiB |
-| [Thinking / 思考](shuangling-thinking.gif) | `windows/assets/shuangling/running.webm` | 5.17 s | 1.77 MiB |
+![新增十个动作的桌宠实机渲染帧 / Ten new actions captured from the desktop renderer](action-library.png)
 
-These are historical v1.8.4 clips, not previews of later animation replacements. Each 368×400 GIF loops independently at the original clip timing. A shared safe crop makes the character visible, with proportional downscaling and a lavender background. All source frames are retained; GIF's centisecond timing differs from each source duration by less than 0.01 seconds. Total GIF size: 5.36 MiB. Source/output hashes are recorded in [animation-preview.json](animation-preview.json).
+| 霜枝秋千 · Frost swing | 霜蝶来访 · Ice butterfly | 照料小花 · Tend flowers |
+| --- | --- | --- |
+| ![Swing](frost-swing.gif) | ![Butterfly](frost-butterfly.gif) | ![Flowers](flower-care.gif) |
 
-三个动图保留历史 v1.8.4 的动作与节奏，不代表后续替换素材。制作时仅做安全裁切、等比例缩小、淡紫背景合成和 GIF 转换；本版没有重新生成或修改这些动图。
+主分支提供 22 个点播动作。上图取自桌宠实际渲染，三张 GIF 由原速动画按 12 fps 导出。桌宠播放带透明通道的 24 fps WebM。下方是三语动作页滚动至底部的画面，来自独立演示环境。可用动作以所在分支的[动作清单](../../windows/action-library.json)及本机校验结果为准。
 
-三個動圖保留歷史 v1.8.4 的動作與節奏，不代表後續替換素材。製作時僅做安全裁切、等比例縮小、淡紫背景合成與 GIF 轉換；本版未重新生成或修改這些動圖。
+主分支提供 22 個點播動作。上圖取自桌寵實際算繪畫面，三張 GIF 以原速每秒 12 格匯出。桌寵播放含透明通道的 24 fps WebM。下方是獨立展示環境的三語動作頁，已捲動至底部。
 
-## Current panel / 当前面板 / 目前面板
+The main branch offers 22 actions. The overview shows frames captured from the desktop renderer. The GIFs play at the original speed with 12 frames per second. The app uses transparent 24 fps WebM clips. The screenshots below show the bottom of the Actions panel with isolated demo data. The version label in these development captures predates the next packaged release.
 
-- [简体中文：12 格动作面板](panel-v191.zh-CN.png)
-- [繁體中文：12 格動作面板](panel-v191.zh-TW.png)
-- [English: 12-action panel](panel-v191.en.png)
+| 简体中文 | 繁體中文 | English |
+| --- | --- | --- |
+| ![动作页](actions.zh-CN.png) | ![動作頁](actions.zh-TW.png) | ![Actions](actions.en.png) |
 
-These v1.9.1 screenshots show the actual Simplified Chinese, Traditional Chinese and English action panels with LXGW WenKai 1.530 and the new line icons. Each PNG is copied unchanged from an isolated native Electron UI check using in-memory fixtures, without connecting to the running pet or real account/chat endpoints. The images use synthetic status and demonstration data; no personal settings were changed. No AI image generation or image editing was used.
+## 历史版本 · 歷史版本 · Archive
 
-v1.9.1 截图展示简体、繁体、英语实际动作面板中的霞鹜文楷与新线条图标。PNG 原样复制自独立 Electron 窗口的原生界面检查，使用内存演示数据，不连接真实桌宠或账户／聊天接口；没有修改个人设置、生成图片或编辑截图。
+- **v1.9.1** · 12 个动作的面板 / 12 個動作的面板 / 12-action panel — [简体中文](panel-v191.zh-CN.png) · [繁體中文](panel-v191.zh-TW.png) · [English](panel-v191.en.png)
+- **v1.8.4** · [常态陪伴 / Idle](shuangling-demo.gif) · [开心挥手 / Wave](shuangling-wave.gif) · [认真思考 / Think](shuangling-thinking.gif) · [预览文件校验 / Checksums](animation-preview.json)
+- **v1.8.4** · [总览 / Overview](panel-overview.png) · [动作 / Actions](panel-actions.png) · [设置 / Settings](panel-settings.png)
 
-v1.9.1 截圖展示簡體、繁體、英語實際動作面板中的霞鶩文楷及新線條圖示。PNG 原樣複製自獨立 Electron 視窗的原生介面檢查，使用記憶體展示資料，不連接真實桌寵或帳戶／聊天介面；未修改個人設定、生成圖片或編輯截圖。
+<details>
+<summary>导出首页动图 · 匯出首頁動圖 · Export the homepage GIFs</summary>
 
-## Historical panel / 历史面板 / 歷史面板
-
-- [Overview / 总览 / 總覽](panel-overview.png)
-- [Actions / 动作 / 動作](panel-actions.png)
-- [Settings / 设置 / 設定](panel-settings.png)
-
-These retained v1.8.4 captures show the former nine-action panel. They were captured in an isolated hidden Electron window, at 704×1040 physical pixels for the 352×520 CSS layout (native 200% rendering). Chat names, token counts and account percentages are synthetic demonstration data. The capture uses in-memory fixtures, with no connection to the running pet or real account/chat endpoints. These historical screenshots use Simplified Chinese and are no longer the current homepage panel previews.
-
-截图使用真实面板与演示数据，不包含真实聊天或账户用量；没有修改现有桌宠设置。
-
-截圖使用實際面板與展示資料，不包含真實聊天或帳戶用量；沒有修改既有桌寵設定。
-
-## Reproduce historical previews
-
-From the repository root, after preparing the source checkout:
+Run the following from the repository root with Node.js and FFmpeg featuring libvpx-vp9, palettegen and paletteuse. Set `FFMPEG` to the executable path if necessary.
 
 ```powershell
-# Optional developer dependency: FFmpeg on PATH, with libvpx-vp9 support.
-.\windows\runtime\node\node.exe .\tools\make-readme-demo.mjs
-
-# Run the screenshot tool in Electron mode.
-$env:ELECTRON_RUN_AS_NODE = $null
-.\windows\runtime\electron\electron.exe .\tools\capture-readme-panels.cjs
+node .\tools\preview-action-library.mjs
 ```
 
-Set `FFMPEG` to its executable path if it is not on PATH. These tools overwrite only their preview outputs; source animation files and the current desktop instance are not changed. Screenshot reproduction uses an isolated temporary Electron profile.
+The exporter verifies input hashes and crop bounds before replacing the three preview GIFs. It leaves the runtime clips untouched. The historical [animation exporter](../../tools/make-readme-demo.mjs) and [panel capture tool](../../tools/capture-readme-panels.cjs) reflect the checkout they run against.
 
-## Credits
+</details>
 
-Original reference artwork by Bilibili [@ZipZipPipe](https://space.bilibili.com/4168597); this project makes the chibi and desktop-animation adaptations. Desktop host based on [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet). The [artwork notice](../../ASSETS.md), [project notices](../../NOTICE.md), and upstream code license continue to apply.
+## 署名 · Credits
 
-原画作者已就本项目的非商业用途回复“非商业用途随意”（由项目维护者提供）。本页角色动图及截图中的美术内容遵循该非商业范围，不纳入代码 MIT；商用须另行取得相关权利人的许可。
+角色原始参考图 / 角色原始參考圖 / Original reference artwork · [@ZipZipPipe](https://space.bilibili.com/4168597)<br>
+桌宠运行时 / 桌寵執行環境 / Desktop runtime · [PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)
 
-原畫作者已就本專案的非商業用途回覆「非商业用途随意」（由專案維護者提供，保留簡體原文）。本頁角色動圖及截圖中的美術內容遵循此非商業範圍，不納入程式碼 MIT；商用須另行取得相關權利人的許可。
-
-The artist allowed this project's non-commercial use in the reply supplied by the maintainer. Character artwork in these GIFs and screenshots follows that non-commercial scope and is excluded from the code's MIT grant; commercial use requires separate permission from the relevant rights holders. See the [full reply and scope](../../ASSETS.md).
+角色美术仅限非商业使用。角色美術僅限非商業使用。Character artwork is for noncommercial use only. [素材许可 / Artwork terms](../../ASSETS.md) · [声明 / Notices](../../NOTICE.md)

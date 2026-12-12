@@ -1,6 +1,6 @@
 # 安装、迁移与卸载 / Installation
 
-Follow the [简体中文 quick start](../README.md#快速开始安装插件), [繁體中文](i18n/README.zh-TW.md) or [English](i18n/README.en.md).
+Follow the [简体中文 quick start](../README.md#快速开始), [繁體中文](i18n/README.zh-TW.md#快速開始) or [English](i18n/README.en.md#quick-start).
 
 ## Portable installation (recommended)
 
@@ -20,6 +20,8 @@ The observer runs under Windows Task Scheduler rather than as a long-lived child
 Keep the folder in place. The root entries **`启动霜铃.vbs`**, **`霜铃设置.vbs`** and **`退出霜铃.vbs`** provide manual start, settings and exit. Manual start can provide independent companionship; task status and account usage need readable data from local Codex. Before selecting a chat or when data is unavailable, usage stays unknown. See the [trilingual package readme](PORTABLE.md).
 
 ## Prepare from source (developers)
+
+The portable v1.9.2 release has 12 actions. The main branch adds 10 manual actions. Keep the complete checkout together, including the action registry, animation files and updated desktop host. Copying individual clips into the portable release will not add menu entries.
 
 Clone the repository or extract its source archive, then run `powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1 -Plan` to inspect preparation without writes or downloads. Remove `-Plan` to download checksum-verified Node.js 24.19.0 / Electron 43.2.0, install locked dependencies, build the standalone host and compile the observer. Setup does not register the plugin or start the pet. After it finishes, use the root installer described above.
 

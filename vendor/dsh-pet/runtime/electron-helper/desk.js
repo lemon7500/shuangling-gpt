@@ -31,13 +31,17 @@
     if (fact?.kind === 'focus') return t('一起完成了 {minutes} 分钟专注', { minutes: fact.minutes || 0 });
     if (fact?.kind === 'round') return t('一起经历了 {count} 轮任务', { count: fact.count || 1 });
     if (fact?.kind === 'reply') return t('你补写的一句');
+    if (fact?.kind === 'moment') return t('你记下的小事');
+    if (fact?.kind === 'story') return t(fact.action === 'favorite' ? '收藏了一篇霜境往事' : '翻到了一篇霜境往事');
+    if (fact?.kind === 'interaction') return t(fact.action === 'drag' ? '你替我换了个位置' : '你轻轻点了点我');
     if (fact?.action === 'revisited') return t('又翻开了这一页');
     if (fact?.action === 'resolved') return t('这一页已告一段落');
     return t('你留下的书签');
   }
   function continuationText(entry) {
     const bookmarked = entry?.facts?.find(fact => fact.kind === 'bookmark' && typeof fact.text === 'string' && fact.text.trim());
-    return String(bookmarked?.text || entry?.reply || '').slice(0, 1000);
+    const moment = entry?.facts?.find(fact => fact.kind === 'moment' && typeof fact.text === 'string' && fact.text.trim());
+    return String(bookmarked?.text || moment?.text || entry?.reply || '').slice(0, 1000);
   }
   const localized = value => typeof value?.[getLanguage()] === 'string' ? value[getLanguage()] : value?.['zh-CN'] || '';
   const model = { presentFocus, visibleNotes, localized, memoryEntries, memoryDate, factLabel, continuationText, TABS };
@@ -51,6 +55,10 @@
   let lane = Promise.resolve(), refreshPending = false, timer = null, configuredDirty = false, favoritesOnly = false, archived = false, editingId = null, confirmDelete = null;
   let storyKey = '', positionTimer = null, positionDraft = null, suppressScroll = false, initialTab = false, restoreStory = false, closeGuard = false;
   let journalShelf = 'stories', selectedMemoryDate = null, memoryDraft = null, confirmMemoryDelete = null, linkedNoteId = null, closeTarget = 'notes', purgeMemories = true;
+  let momentDraft = null, confirmMomentDelete = null, momentListKey = '';
+  let recallQuery='',recallDate='',recallBookmarkId='',noteQuery='';
+  const recall=globalThis.shuanglingRecall;
+  const recalledEntries=()=>recall?.filterEntries(memoryEntries(data?.memories),{language:getLanguage(),query:recallQuery,date:recallDate,bookmarkId:recallBookmarkId})||memoryEntries(data?.memories);
   let currentNotice = { key: '', kind: 'error', values: {} };
   const enqueue = fn => { const result = lane.then(fn, fn); lane = result.catch(() => {}); return result; };
   const isBusy = () => pending > 0;
@@ -58,7 +66,10 @@
   function notice(key = '', kind = 'error', values = {}) { currentNotice = { key, kind, values: { ...values } }; renderNotice(); }
   function language(value) {
     setLanguage(normalizeLanguage(value)); document.documentElement.lang = getLanguage(); document.title = t('霜铃 GPT · 霜白小工具');
-    for (const element of document.querySelectorAll('[data-i18n]')) element.textContent = t(element.dataset.i18n);
+    for (const element of document.querySelectorAll('[data-i18n]')) {
+      element.textContent = t(element.dataset.i18n);
+      if (['手记', '霜铃 GPT'].includes(element.dataset.i18n)) { element.title = element.textContent; element.setAttribute('aria-label', element.textContent); }
+    }
     for (const attr of ['title', 'aria-label']) for (const element of document.querySelectorAll('[data-i18n-' + attr + ']')) element.setAttribute(attr, t(element.getAttribute('data-i18n-' + attr)));
     renderNotice();
   }
@@ -102,12 +113,72 @@
     renderMemories();
   }
   function selectedMemory() {
-    const entries = memoryEntries(data?.memories);
+    const entries = recalledEntries();
     return entries.find(entry => entry.date === (memoryDraft?.date || selectedMemoryDate || data?.memories?.selectedDate)) || entries[0] || null;
   }
+  const noteDraftExists = () => !!editingId || $('note-text').value.length > 0;
+  function carryText(text) {
+    if (memoryDraft || momentDraft || noteDraftExists()) { notice('请先保存或取消当前编辑。'); return; }
+    $('note-text').value = text; $('note-intent').value = 'continue'; archived = false;
+    selectTab('notes'); renderNotes(); $('note-text').focus(); $('note-form').scrollIntoView({ block: 'nearest' });
+  }
+  function startMomentEditor(item = null, date = data?.memories?.today?.date) {
+    if (momentDraft?.id && momentDraft.id === item?.id && momentDraft.date === date) { $('moment-text').focus(); return; }
+    if (momentDraft || memoryDraft || noteDraftExists()) { notice('请先保存或取消当前编辑。'); return; }
+    if (!date || !item && data?.memories?.today?.canAdd !== true) return;
+    momentDraft = { date, id: item?.id || null }; confirmMomentDelete = null;
+    $('moment-text').value = item?.text || ''; render();
+    $('moment-text').focus(); $('moment-editor-card').scrollIntoView({ block: 'nearest' });
+  }
+  async function deleteMoment(date, id) {
+    if (momentDraft || memoryDraft || isBusy()) return;
+    const key = `${date}:${id}`;
+    if (confirmMomentDelete !== key) { confirmMomentDelete = key; renderMemories(); return; }
+    if (await command({ type: 'memory.moment.delete', date, id })) { confirmMomentDelete = null; renderMemories(); }
+  }
+  function renderMoments(disabled) {
+    const today = data?.memories?.today, moments = today?.moments || [];
+    const previousFocus = document.activeElement?.dataset?.momentControl;
+    $('moment-add').disabled = disabled || !today?.canAdd || !!momentDraft || !!memoryDraft || noteDraftExists();
+    $('moment-day-count').textContent = today ? `${moments.length} / 5` : '';
+    $('moment-add').title = !today?.canAdd ? t(data?.memories?.enabled === false ? '开启日常记录后，就能记下新的小事。' : data?.memories?.limitReached ? '手记已满，清理旧页后继续记录。' : '每天最多记五件小事。') : '';
+    const cards = moments.map(item => {
+      const card = document.createElement('div'); card.className = 'moment-card';
+      const text = document.createElement('p'); text.textContent = item.text;
+      const actions = document.createElement('div'); actions.className = 'note-actions';
+      const add = (key, label, callback) => {
+        const button = document.createElement('button'); button.type = 'button'; button.dataset.momentControl = `${item.id}-${key}`;
+        buttonLabel(button, t(label), { edit: 'edit', carry: 'continue', delete: 'trash', cancel: 'close' }[key]);
+        button.disabled = disabled || !!memoryDraft || !!momentDraft; button.addEventListener('click', callback); actions.append(button);
+      };
+      add('edit', '编辑', () => startMomentEditor(item, today.date));
+      add('carry', '留到下次', () => carryText(item.text));
+      const confirming = confirmMomentDelete === `${today.date}:${item.id}`;
+      add('delete', confirming ? '确认删除小事' : '删除小事', () => deleteMoment(today.date, item.id));
+      if (confirming) add('cancel', '取消', () => { confirmMomentDelete = null; renderMemories(); });
+      card.append(text, actions); return card;
+    });
+    const listKey = JSON.stringify([getLanguage(), disabled, !!memoryDraft, !!momentDraft, today?.date, moments, confirmMomentDelete]);
+    if (listKey !== momentListKey) {
+      momentListKey = listKey; $('moment-list').replaceChildren(...cards);
+      if (previousFocus) cards.flatMap(card => Array.from(card.children[1].children)).find(button => button.dataset.momentControl === previousFocus)?.focus();
+    }
+    $('moment-editor-card').hidden = !momentDraft;
+    $('moment-editor-label').textContent = t(momentDraft?.id ? '编辑小事' : '写下这件小事');
+    $('moment-count').textContent = `${$('moment-text').value.length} / 240`;
+    $('moment-text').disabled = disabled;
+    $('moment-save').disabled = disabled || !momentDraft || !$('moment-text').value.trim() || $('moment-text').value.length > 240;
+    $('moment-cancel').disabled = isBusy();
+    buttonLabel($('moment-save'), t(momentDraft?.id ? '保存修改' : '保存小事'), 'save');
+  }
   function renderMemories() {
-    const memories = data?.memories, entries = memoryEntries(memories), selected = selectedMemory();
+    const editingRecall = !!memoryDraft || !!momentDraft || noteDraftExists();
+    for (const id of ['memory-search', 'memory-filter-date', 'memory-filter-clear']) $(id).disabled = editingRecall || isBusy();
+    $('memory-linked-filter').hidden=!recallBookmarkId;
+    $('memory-export').disabled=!connected||isBusy()||!recalledEntries().length;
+    const memories = data?.memories, entries = recalledEntries(), selected = selectedMemory();
     const available = !!memories, disabled = !connected || isBusy() || !available;
+    renderMoments(disabled);
     $('shelf-stories').setAttribute('aria-pressed', String(journalShelf === 'stories'));
     $('shelf-memories').setAttribute('aria-pressed', String(journalShelf === 'memories'));
     $('stories-shelf').hidden = journalShelf !== 'stories'; $('memories-shelf').hidden = journalShelf !== 'memories';
@@ -126,13 +197,13 @@
     });
     $('memory-list').replaceChildren(...buttons);
     $('memories-empty').hidden = !!selected || !!memoryDraft;
-    $('memories-empty-text').textContent = t(memories?.enabled === false ? '日常记录已关闭，已有手记仍可阅读。' : '从今天开始，慢慢留下我们的日常。');
+    $('memories-empty-text').textContent = t((recallQuery||recallDate||recallBookmarkId) ? '没有匹配的记录。' : memories?.enabled === false ? '日常记录已关闭，已有手记仍可阅读。' : '从今天开始，慢慢留下我们的日常。');
     $('memory-entry').hidden = !selected && !memoryDraft;
     $('memory-date').textContent = memoryDate(memoryDraft?.date || selected?.date);
     $('memory-title').textContent = selected ? localized(selected.title) : t('这一页暂时不可用');
     $('memory-body').textContent = selected ? localized(selected.body) : '';
     $('memory-reply-card').hidden = !selected?.reply; $('memory-reply').textContent = selected?.reply || '';
-    for (const element of ['memory-add-reply', 'memory-carry', 'memory-edit', 'memory-delete']) $(element).disabled = disabled || !selected || !!memoryDraft;
+    for (const element of ['memory-add-reply', 'memory-carry', 'memory-edit', 'memory-delete']) $(element).disabled = disabled || !selected || !!memoryDraft || !!momentDraft;
     buttonLabel($('memory-delete'), t(confirmMemoryDelete === selected?.date ? '确认删除这一页' : '删除这一页'), 'trash');
     $('memory-delete-cancel').hidden = confirmMemoryDelete !== selected?.date || !selected;
     $('memory-delete-cancel').disabled = disabled;
@@ -147,12 +218,18 @@
     const facts = (selected?.facts || []).map(fact => {
       const card = document.createElement('div'); card.className = 'memory-fact';
       const label = document.createElement('p'); label.className = 'eyebrow'; label.textContent = factLabel(fact);
-      const text = document.createElement('p'); text.textContent = fact.text || '';
+      const text = document.createElement('p'); text.textContent = fact.kind === 'story' ? localized(data?.journal?.entries.find(entry => entry.id === fact.storyId)?.title) : fact.text || '';
       const actions = document.createElement('div'); actions.className = 'note-actions';
-      const add = (key, caption, action) => { const button = document.createElement('button'); button.type = 'button'; button.dataset.memoryControl = `${fact.id}-${key}`; buttonLabel(button, t(caption), { open: 'notes', source: 'back', exclude: 'close' }[key]); button.disabled = disabled || !!memoryDraft; button.addEventListener('click', action); actions.append(button); };
+      const add = (key, caption, action) => { const button = document.createElement('button'); button.type = 'button'; button.dataset.memoryControl = `${fact.id}-${key}`; buttonLabel(button, t(caption), { open: 'notes', source: 'back', exclude: 'close', edit: 'edit', carry: 'continue', delete: 'trash', cancel: 'close' }[key]); button.disabled = disabled || !!memoryDraft || !!momentDraft; button.addEventListener('click', action); actions.append(button); };
       if (fact.noteId && data?.notes?.some(note => note.id === fact.noteId)) add('open', '打开书签', () => openNote(fact.noteId));
       if (fact.kind === 'reply' && entries.some(entry => entry.date === fact.sourceDate)) add('source', '回到那一页', () => chooseMemory(fact.sourceDate));
-      add('exclude', '这段不记了', () => command({ type: 'memory.exclude', date: selected.date, factId: fact.id }));
+      if (fact.kind === 'moment') {
+        add('edit', '编辑', () => startMomentEditor({ id: fact.momentId, text: fact.text }, selected.date));
+        add('carry', '留到下次', () => carryText(fact.text));
+        const confirming = confirmMomentDelete === `${selected.date}:${fact.momentId}`;
+        add('delete', confirming ? '确认删除小事' : '删除小事', () => deleteMoment(selected.date, fact.momentId));
+        if (confirming) add('cancel', '取消', () => { confirmMomentDelete = null; renderMemories(); });
+      } else add('exclude', '这段不记了', () => command({ type: 'memory.exclude', date: selected.date, factId: fact.id }));
       card.append(label, text, actions); return card;
     });
     $('memory-facts').replaceChildren(...facts);
@@ -164,7 +241,7 @@
     $('memory-prompt').hidden = !prompt;
     $('memory-prompt-text').textContent = t(prompt?.kind === 'continue' ? '上次夹住的那一页，今天想接着写吗？' : '新的一页，我写好了。要一起看看吗？');
     buttonLabel($('memory-prompt-open'), t(prompt?.kind === 'continue' ? '打开书签' : '看看'), prompt?.kind === 'continue' ? 'notes' : 'reading');
-    $('memory-prompt-open').disabled = disabled || !!memoryDraft; $('memory-prompt-later').disabled = disabled;
+    $('memory-prompt-open').disabled = disabled || !!memoryDraft || !!momentDraft; $('memory-prompt-later').disabled = disabled;
   }
   function chooseShelf(shelf) {
     journalShelf = shelf === 'memories' ? 'memories' : 'stories';
@@ -181,9 +258,10 @@
   }
   function startMemoryEditor(mode) {
     const selected = selectedMemory(); if (!selected || memoryDraft) return;
+    if (momentDraft || noteDraftExists()) { notice('请先保存或取消当前编辑。'); return; }
     memoryDraft = { date: selected.date, mode, language: getLanguage() };
     $('memory-editor').value = mode === 'reply' ? selected.reply || '' : localized(selected.body);
-    confirmMemoryDelete = null; renderMemories(); $('memory-editor').focus(); $('memory-editor-card').scrollIntoView({ block: 'nearest' });
+    confirmMemoryDelete = null; render(); $('memory-editor').focus(); $('memory-editor-card').scrollIntoView({ block: 'nearest' });
   }
   function openNote(id) {
     const note = data?.notes?.find(note => note.id === id); if (!note) return;
@@ -195,18 +273,19 @@
   }
   function renderNotes() {
     buttonLabel($('notes-archive'), t(archived ? '返回书签' : '查看归档'), archived ? 'back' : 'archive'); $('notes-archive').setAttribute('aria-pressed', String(archived));
-    $('note-text').disabled = !connected || isBusy(); $('note-intent').disabled = !connected || isBusy(); $('note-save').disabled = !connected || isBusy() || !$('note-text').value.trim() || (!editingId && (data?.notes?.length || 0) >= 100);
+    $('note-text').disabled = !connected || isBusy() || !!memoryDraft || !!momentDraft; $('note-intent').disabled = $('note-text').disabled; $('note-save').disabled = $('note-text').disabled || !$('note-text').value.trim() || (!editingId && (data?.notes?.length || 0) >= 100);
     buttonLabel($('note-save'), t(editingId ? '保存修改' : '保存书签'), 'save'); $('note-editor-label').textContent = t(editingId ? '编辑书签' : '新建书签'); $('note-cancel').hidden = !editingId && !$('note-text').value;
     $('note-count').textContent = `${$('note-text').value.length} / 1000`;
-    const notes = visibleNotes(data?.notes, archived);
+    const notes = visibleNotes(recall?.filterNotes(data?.notes,noteQuery)||data?.notes, archived);
     const previousFocus = document.activeElement?.dataset?.noteControl;
     const cards = notes.map(note => {
       const article = document.createElement('article'); article.className = 'note-card'; article.dataset.pinned = String(note.pinned); article.dataset.noteId = note.id; article.dataset.linked = String(note.id === linkedNoteId);
       const text = document.createElement('p'); text.className = 'note-text'; text.textContent = note.text;
       const meta = document.createElement('p'); meta.className = 'note-meta'; meta.textContent = [note.pinned ? t('已置顶') : '', date(note.updatedAt)].filter(Boolean).join(' · ');
       const actions = document.createElement('div'); actions.className = 'note-actions';
-      const add = (label, key, action) => { const button = document.createElement('button'); button.type = 'button'; buttonLabel(button, t(label), { edit: 'edit', pin: 'pin', archive: 'archive', delete: 'trash', 'cancel-delete': 'close', continue: 'continue', later: 'pause', done: 'review' }[key]); button.dataset.noteControl = `${note.id}-${key}`; button.disabled = !connected || isBusy(); button.addEventListener('click', action); actions.append(button); return button; };
-      add('编辑', 'edit', () => { if (editingId === note.id) { $('note-text').focus(); return; } if (editingId || $('note-text').value.length) { notice('请先保存或取消当前编辑。'); return; } editingId = note.id; $('note-text').value = note.text; $('note-intent').value = ['remember', 'continue'].includes(note.intent) ? note.intent : 'none'; renderNotes(); $('note-text').focus(); $('note-form').scrollIntoView({ block: 'nearest' }); });
+      const add = (label, key, action) => { const button = document.createElement('button'); button.type = 'button'; buttonLabel(button, t(label), { edit: 'edit', pin: 'pin', archive: 'archive', delete: 'trash', 'cancel-delete': 'close', continue: 'continue', later: 'pause', done: 'review', history: 'history' }[key]); button.dataset.noteControl = `${note.id}-${key}`; button.disabled = !connected || isBusy(); button.addEventListener('click', action); actions.append(button); return button; };
+      if(recall?.relatedDates(data?.memories?.entries,note.id).length)add('相关日记','history',()=>{if(memoryDraft||momentDraft||noteDraftExists()){notice('请先保存或取消当前编辑。');return;}recallBookmarkId=note.id;recallQuery='';recallDate='';$('memory-search').value='';$('memory-filter-date').value='';selectedMemoryDate=null;journalShelf='memories';selectTab('journal');render();});
+      add('编辑', 'edit', () => { if (editingId === note.id) { $('note-text').focus(); return; } if (memoryDraft || momentDraft || noteDraftExists()) { notice('请先保存或取消当前编辑。'); return; } editingId = note.id; $('note-text').value = note.text; $('note-intent').value = ['remember', 'continue'].includes(note.intent) ? note.intent : 'none'; renderNotes(); $('note-text').focus(); $('note-form').scrollIntoView({ block: 'nearest' }); });
       add(note.pinned ? '取消置顶' : '置顶', 'pin', () => command({ type: 'note.pin', id: note.id, pinned: !note.pinned }));
       add(note.archived ? '移出归档' : '归档', 'archive', () => command({ type: 'note.archive', id: note.id, archived: !note.archived }));
       const remove = add(confirmDelete === note.id ? '确认删除' : '删除', 'delete', async () => {
@@ -233,20 +312,23 @@
     });
     $('note-list').replaceChildren(...cards);
     if (previousFocus) $('note-list').querySelector(`[data-note-control="${previousFocus}"]`)?.focus();
-    $('notes-empty').textContent = t(archived ? '还没有归档的书签。' : '还没有书签，先留下一条吧。'); $('notes-empty').hidden = notes.length > 0;
+    $('notes-empty').textContent = t(noteQuery ? '没有匹配的记录。' : archived ? '还没有归档的书签。' : '还没有书签，先留下一条吧。'); $('notes-empty').hidden = notes.length > 0;
   }
   function render() {
     $('connection').textContent = t(connected ? '已连接' : '本机连接已断开'); $('connection').dataset.disconnected = String(!connected);
     renderFocus(); renderJournal(); renderNotes();
   }
   function receive(value) {
+    const previousName = i18n.getCompanionName();
+    if (typeof value?.companionName === 'string') i18n.setCompanionName(value.companionName);
+    if (i18n.getCompanionName() !== previousName) language(getLanguage());
     // A failed store read can still carry the independently sampled UI locale.
     // Apply only its allowed language; keep unavailable content out of data.
     if (['zh-CN', 'zh-TW', 'en'].includes(value?.language) && getLanguage() !== value.language) language(value.language);
     if (!value || value.ok === false) throw new Error('connection-unavailable');
     data = value; connected = true;
     if (getLanguage() !== normalizeLanguage(value.language)) language(value.language);
-    if (!initialTab) { initialTab = true; selectTab(TABS.includes(value.activeTab) ? value.activeTab : 'focus'); }
+    if (!initialTab) { initialTab = true; selectTab(TABS.includes(value.activeTab) ? value.activeTab : 'focus', false, false); }
     render();
   }
   async function refresh() {
@@ -265,17 +347,25 @@
       if (result?.ok === false) throw new Error(result.error || 'operation-unavailable');
       if (alive && version === revision) receive(result);
       return true;
-    } catch { if (alive) { if (!background) notice('操作暂未完成，请稍后重试。'); connected = false; render(); } return false; }
+    } catch (error) {
+      if (alive) {
+        const knownErrors = { 'memory-recording-disabled': '开启日常记录后，就能记下新的小事。', 'memory-moments-limit': '每天最多记五件小事。', 'memory-limit-reached': '手记已满，清理旧页后继续记录。', 'memory-moment-not-found': '这件小事已不存在，草稿仍保留。', 'memory-moment-invalid': '请填写 240 字以内的小事。', 'memory-moment-unavailable': '这一天已经成页，暂时不能新增小事。', 'desk-storage-low-space': '磁盘空间不足，暂未保存。' };
+        if (!background) notice(knownErrors[error.message] || '操作暂未完成，请稍后重试。');
+        if (!Object.hasOwn(knownErrors, error.message)) connected = false;
+        render();
+      }
+      return false;
+    }
     finally { if (!background) pending--; if (alive) { render(); refresh(); } }
   }
-  function selectTab(tab, focus = false) {
+  function selectTab(tab, focus = false, recordStory = true) {
     if (!TABS.includes(tab)) return;
     const enteringJournal = tab === 'journal' && activeTab !== 'journal';
     if (activeTab === 'journal' && tab !== 'journal') flushPosition();
     activeTab = tab;
     for (const button of document.querySelectorAll('[data-tab]')) { const selected = button.dataset.tab === tab; button.setAttribute('aria-selected', String(selected)); button.tabIndex = selected ? 0 : -1; $(button.dataset.tab).hidden = !selected; if (selected && focus) button.focus(); }
     if (tab === 'journal') requestAnimationFrame(() => { restorePosition(); updatePositionLabel(); });
-    if (enteringJournal && journalShelf === 'stories' && data?.journal?.selectedId) command({ type: 'story.select', id: data.journal.selectedId }, { background: true });
+    if (recordStory && enteringJournal && journalShelf === 'stories' && data?.journal?.selectedId) command({ type: 'story.select', id: data.journal.selectedId }, { background: true });
   }
   function restorePosition() {
     if (!restoreStory || activeTab !== 'journal' || !data?.journal?.selectedId) return;
@@ -291,7 +381,7 @@
     clearTimeout(positionTimer); positionTimer = null;
     if (positionDraft) { const draft = positionDraft; positionDraft = null; command({ type: 'story.position', ...draft }, { background: true }); }
   }
-  function resetEditor() { editingId = null; $('note-text').value = ''; $('note-intent').value = 'none'; renderNotes(); }
+  function resetEditor() { editingId = null; $('note-text').value = ''; $('note-intent').value = 'none'; render(); }
   for (const button of document.querySelectorAll('[data-tab]')) {
     button.addEventListener('click', () => { initialTab = true; selectTab(button.dataset.tab); });
     button.addEventListener('keydown', event => { if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return; event.preventDefault(); initialTab = true; const index = TABS.indexOf(button.dataset.tab); selectTab(TABS[event.key === 'Home' ? 0 : event.key === 'End' ? 2 : (index + (event.key === 'ArrowRight' ? 1 : -1) + 3) % 3], true); });
@@ -310,11 +400,21 @@
   $('memory-prompt-later').addEventListener('click', () => { const prompt = data?.memories?.prompt; if (prompt) command({ type: 'memory.dismiss', id: prompt.id }); });
   $('memory-add-reply').addEventListener('click', () => startMemoryEditor('reply'));
   $('memory-edit').addEventListener('click', () => startMemoryEditor('body'));
+  $('moment-add').addEventListener('click', () => startMomentEditor());
+  $('moment-text').addEventListener('input', renderMemories);
+  $('moment-cancel').addEventListener('click', () => { momentDraft = null; $('moment-text').value = ''; render(); });
+  $('moment-save').addEventListener('click', async () => {
+    if (!momentDraft || isBusy()) return;
+    const draft = { ...momentDraft }, text = $('moment-text').value;
+    if (!text.trim() || text.length > 240) { notice('请填写 240 字以内的小事。'); return; }
+    const payload = draft.id ? { type: 'memory.moment.update', date: draft.date, id: draft.id, text } : { type: 'memory.moment.create', text };
+    if (await command(payload)) { momentDraft = null; $('moment-text').value = ''; render(); }
+  });
   $('memory-editor').addEventListener('input', renderMemories);
-  $('memory-cancel').addEventListener('click', () => { memoryDraft = null; $('memory-editor').value = ''; renderMemories(); });
-  $('memory-save').addEventListener('click', async () => { if (!memoryDraft || isBusy()) return; const draft = { ...memoryDraft }, text = $('memory-editor').value; if (text.length > 1000 || draft.mode === 'body' && !text.trim()) return; const payload = draft.mode === 'reply' ? { type: 'memory.reply', date: draft.date, text } : { type: 'memory.edit', date: draft.date, language: draft.language, text }; if (await command(payload)) { memoryDraft = null; $('memory-editor').value = ''; renderMemories(); } });
-  $('memory-carry').addEventListener('click', () => { const entry = selectedMemory(); if (!entry) return; if (editingId || $('note-text').value.length) { notice('请先保存或取消当前编辑。'); return; } $('note-text').value = continuationText(entry); $('note-intent').value = 'continue'; archived = false; selectTab('notes'); renderNotes(); $('note-text').focus(); $('note-form').scrollIntoView({ block: 'nearest' }); });
-  $('memory-delete').addEventListener('click', async () => { const entry = selectedMemory(); if (!entry || memoryDraft) return; if (confirmMemoryDelete !== entry.date) { confirmMemoryDelete = entry.date; renderMemories(); return; } if (await command({ type: 'memory.delete', date: entry.date })) { selectedMemoryDate = null; confirmMemoryDelete = null; renderMemories(); } });
+  $('memory-cancel').addEventListener('click', () => { memoryDraft = null; $('memory-editor').value = ''; render(); });
+  $('memory-save').addEventListener('click', async () => { if (!memoryDraft || isBusy()) return; const draft = { ...memoryDraft }, text = $('memory-editor').value; if (text.length > 1000 || draft.mode === 'body' && !text.trim()) return; const payload = draft.mode === 'reply' ? { type: 'memory.reply', date: draft.date, text } : { type: 'memory.edit', date: draft.date, language: draft.language, text }; if (await command(payload)) { memoryDraft = null; $('memory-editor').value = ''; render(); } });
+  $('memory-carry').addEventListener('click', () => { const entry = selectedMemory(); if (entry) carryText(continuationText(entry)); });
+  $('memory-delete').addEventListener('click', async () => { const entry = selectedMemory(); if (!entry || memoryDraft || momentDraft) return; if (confirmMemoryDelete !== entry.date) { confirmMemoryDelete = entry.date; renderMemories(); return; } if (await command({ type: 'memory.delete', date: entry.date })) { selectedMemoryDate = null; confirmMemoryDelete = null; renderMemories(); } });
   $('memory-delete-cancel').addEventListener('click', () => { confirmMemoryDelete = null; renderMemories(); });
   $('story-favorite').addEventListener('click', () => { const selected = data?.journal?.entries.find(entry => entry.id === data.journal.selectedId); if (selected) command({ type: 'story.favorite', id: selected.id, favorite: !selected.favorite }); });
   $('story-reader').addEventListener('scroll', () => { updatePositionLabel(); if (suppressScroll || activeTab !== 'journal' || !data?.journal?.selectedId) return; const reader = $('story-reader'), max = reader.scrollHeight - reader.clientHeight; positionDraft = { id: data.journal.selectedId, position: max > 0 ? clamp(reader.scrollTop / max, 0, 1) : 1 }; clearTimeout(positionTimer); positionTimer = setTimeout(flushPosition, 500); }, { passive: true });
@@ -324,18 +424,21 @@
   $('note-form').addEventListener('submit', async event => { event.preventDefault(); const text = $('note-text').value, intent = ['remember', 'continue'].includes($('note-intent').value) ? $('note-intent').value : 'none'; if (!text.trim() || text.length > 1000 || isBusy()) return; const payload = editingId ? { type: 'note.update', id: editingId, text, intent } : { type: 'note.create', text, intent }; if (await command(payload)) { resetEditor(); if (intent !== 'none') notice('好，我给这一页留个位置。', 'success'); } });
   function commitClose() { flushPosition(); lane.finally(() => { api?.close?.(); }); }
   function close() {
-    if (editingId || $('note-text').value.length > 0 || memoryDraft) { closeTarget = memoryDraft && (activeTab === 'journal' || !editingId && !$('note-text').value.length) ? 'memory' : 'notes'; closeGuard = true; $('close-guard').hidden = false; $('continue-edit').focus(); return; }
+    if (noteDraftExists() || memoryDraft || momentDraft) { closeTarget = momentDraft ? 'moment' : memoryDraft && (activeTab === 'journal' || !noteDraftExists()) ? 'memory' : 'notes'; closeGuard = true; $('close-guard').hidden = false; $('continue-edit').focus(); return; }
     commitClose();
   }
-  function continueEditing() { closeGuard = false; $('close-guard').hidden = true; if (closeTarget === 'memory') { journalShelf = 'memories'; selectTab('journal'); renderMemories(); $('memory-editor').focus(); } else { selectTab('notes'); $('note-text').focus(); } }
+  function continueEditing() { closeGuard = false; $('close-guard').hidden = true; if (['memory', 'moment'].includes(closeTarget)) { journalShelf = 'memories'; selectTab('journal'); renderMemories(); $(closeTarget === 'moment' ? 'moment-text' : 'memory-editor').focus(); } else { selectTab('notes'); $('note-text').focus(); } }
   $('close').addEventListener('click', close);
   $('discard-close').addEventListener('click', commitClose);
   $('continue-edit').addEventListener('click', continueEditing);
   const stopCloseRequest = api?.onCloseRequest?.(close);
-  document.addEventListener('keydown', event => { if (event.isComposing || event.keyCode === 229) return; if (event.key === 'Escape') { event.preventDefault(); if (closeGuard) continueEditing(); else if (confirmDelete) { confirmDelete = null; renderNotes(); } else if (confirmMemoryDelete) { confirmMemoryDelete = null; renderMemories(); } else close(); } });
+  document.addEventListener('keydown', event => { if (event.isComposing || event.keyCode === 229) return; if (event.key === 'Escape') { event.preventDefault(); if (closeGuard) continueEditing(); else if (confirmDelete) { confirmDelete = null; renderNotes(); } else if (confirmMemoryDelete || confirmMomentDelete) { confirmMemoryDelete = null; confirmMomentDelete = null; renderMemories(); } else close(); } });
   function dispose() { alive = false; clearInterval(timer); clearTimeout(positionTimer); stopTab?.(); stopCloseRequest?.(); }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); else flushPosition(); });
   globalThis.addEventListener('pagehide', dispose); globalThis.addEventListener('beforeunload', dispose);
   language('zh-CN'); render(); refresh();
   timer = setInterval(() => { renderFocus(); refresh(); }, 1000);
+  for(const [id,setter] of [['memory-search',v=>recallQuery=v],['memory-filter-date',v=>recallDate=v],['note-search',v=>noteQuery=v]])$(id).addEventListener('input',()=>{setter($(id).value);if(id!=='note-search')selectedMemoryDate=null;render();});
+  $('memory-filter-clear').addEventListener('click',()=>{recallQuery='';recallDate='';recallBookmarkId='';selectedMemoryDate=null;$('memory-search').value='';$('memory-filter-date').value='';render();});
+  $('memory-export').addEventListener('click',async()=>{try{const result=await api.exportMarkdown?.({language:getLanguage(),...(recallQuery?{query:recallQuery}:{}),...(recallDate?{date:recallDate}:{}),...(recallBookmarkId?{bookmarkId:recallBookmarkId}:{})});if(!result?.ok)notice(result?.cancelled?'导出已取消。':'操作暂未完成，请稍后重试。');}catch{notice('操作暂未完成，请稍后重试。');}});
 })();

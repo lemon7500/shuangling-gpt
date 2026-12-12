@@ -2,10 +2,21 @@
 (function () {
   'use strict';
   const i18n = typeof module !== 'undefined' && module.exports ? require('./panel-i18n.js') : globalThis.shuanglingI18n;
+  const nameModel = typeof module !== 'undefined' && module.exports ? require('./shuangling-name.js') : globalThis.shuanglingName;
   const { t, getLanguage, setLanguage, normalizeLanguage } = i18n;
   const ANIMATIONS = Object.freeze(['idle', 'running-right', 'running-left', 'waving', 'jumping', 'failed', 'waiting', 'running', 'review', 'reading', 'looking-around', 'stretching-wings']);
   const OPTIONAL_ANIMATIONS = Object.freeze(['reading', 'looking-around', 'stretching-wings']);
-  function animationAvailable(name, snapshot) { return ANIMATIONS.includes(name) && (!OPTIONAL_ANIMATIONS.includes(name) || snapshot?.availableAnimations?.includes(name) === true); }
+  // Keep the original grid on older installations. Extra clips are listed only
+  // after the local runtime reports them, never from an arbitrary snapshot ID.
+  const LIBRARY_ANIMATIONS = Object.freeze([
+    'frost-swing', 'gentle-curtsy', 'frost-butterfly', 'cushion-rest', 'eaves-bell',
+    'flower-care', 'journal-seal', 'snowfinch-passing', 'autumn-leaf-sweep', 'desk-side-step',
+  ]);
+  function animationAvailable(name, snapshot) {
+    if (ANIMATIONS.includes(name) && !OPTIONAL_ANIMATIONS.includes(name)) return true;
+    return (OPTIONAL_ANIMATIONS.includes(name) || LIBRARY_ANIMATIONS.includes(name))
+      && Array.isArray(snapshot?.availableAnimations) && snapshot.availableAnimations.includes(name);
+  }
   const CORNERS = Object.freeze(['top-left', 'top-right', 'bottom-left', 'bottom-right']);
   const STATE_LABELS = { idle: '安静陪伴中', working: '正在认真思考', running: '正在认真思考', waiting: '等你回答', complete: '本轮已完成', completed: '本轮已完成', interrupted: '动作已收起', unknown: '任务状态未知' };
   const HINTS = {
@@ -166,7 +177,7 @@
     };
   }
 
-  const model = { i18n, ANIMATIONS, animationAvailable, presentUsage, presentState, presentSelection, presentProjectUsage, usageChoices, appearanceModel, appearanceCommand, createPoller };
+  const model = { i18n, ANIMATIONS, LIBRARY_ANIMATIONS, animationAvailable, presentUsage, presentState, presentSelection, presentProjectUsage, usageChoices, appearanceModel, appearanceCommand, createPoller };
   if (typeof module !== 'undefined' && module.exports) module.exports = model;
   if (typeof document === 'undefined') return;
 
@@ -174,17 +185,26 @@
   const buttonLabel = (element, text, icon) => { if (globalThis.shuanglingIcons) globalThis.shuanglingIcons.setLabel(element, text, icon); else element.textContent = text; };
   const api = globalThis.shuanglingPanel;
   let lastSnapshot = null, currentAppearance = null, currentPreferences = null, usage = null, disconnected = false;
-  let editingHeight = false, heightDirty = false, appearancePending = false, preferencePending = false, usageTargetPending = false, usageChoicesKey = '', usagePickerOpen = false, usageActiveIndex = 0, renderedUsageChoices = [], renderedUsageId = null, busy = false, revision = 0;
+  let editingHeight = false, heightDirty = false, editingName = false, nameDirty = false, appearancePending = false, preferencePending = false, usageTargetPending = false, usageChoicesKey = '', usagePickerOpen = false, usageActiveIndex = 0, renderedUsageChoices = [], renderedUsageId = null, busy = false, revision = 0;
   const messageFor = error => ({ 'invalid-height': t('请填写有效的显示高度。'), 'appearance-unavailable': t('大小信息暂未就绪，请稍后重试。'), 'invalid-appearance': t('大小或位置超出可用范围。'), 'config-conflict': t('设置刚被其他操作更新，请稍后重试。'), 'lifecycle-unavailable': t('自动联动暂未就绪，请稍后重试。'), 'watcher-unavailable': t('自动联动暂未就绪，请稍后重试。') }[error?.message] || t('操作暂未完成，请稍后重试。'));
   function notice(text = '', kind = 'error') { $('notice').textContent = text; $('notice').dataset.kind = kind; $('notice').hidden = !text; }
   function applyLanguage(value) {
     const next = normalizeLanguage(value);
     const changed = getLanguage() !== next;
     setLanguage(next);
+    i18n.setCompanionName?.(currentPreferences?.companionName || '');
     document.documentElement.lang = next;
     document.title = t('霜铃 GPT · 控制面板');
     for (const element of document.querySelectorAll('[data-i18n]')) element.textContent = t(element.dataset.i18n);
     for (const attribute of ['title', 'aria-label']) for (const element of document.querySelectorAll('[data-i18n-' + attribute + ']')) element.setAttribute(attribute, t(element.getAttribute('data-i18n-' + attribute)));
+    const name = nameModel.displayName(currentPreferences?.companionName, next);
+    $('companion-name').textContent = name;
+    $('companion-name').title = name;
+    $('companion-name-input').placeholder = nameModel.displayName('', next);
+    for (const id of ['hide', 'quit']) {
+      const button = $(id), label = button.querySelector?.('[data-icon-label]');
+      if (label) { button.title = label.textContent; button.setAttribute('aria-label', label.textContent); }
+    }
     if (changed) { notice(); usageChoicesKey = ''; }
   }
   function renderState() {
@@ -267,7 +287,13 @@
     $('language').disabled = !currentPreferences || preferencePending || busy;
     $('ambient-enabled').disabled = !currentPreferences || preferencePending || busy;
     $('ambient-frequency').disabled = !currentPreferences || preferencePending || busy || currentPreferences.ambientEnabled === false;
+    for (const id of ['companion-name-input', 'companion-name-save', 'companion-name-reset']) $(id).disabled = !currentPreferences || preferencePending || busy;
+    if (currentPreferences && !editingName && !nameDirty && !preferencePending) $('companion-name-input').value = currentPreferences.companionName || '';
+    const nameInput = $('companion-name-input');
+    $('companion-name-count').textContent = `${Array.from(nameInput.value).length} / ${nameModel.MAX_NAME_LENGTH}`;
+    nameInput.setAttribute('aria-invalid', String(nameModel.normalizeName(nameInput.value) === null));
     if (currentPreferences && !preferencePending) $('language').value = normalizeLanguage(currentPreferences.language);
+    for(const select of document.querySelectorAll('[data-action-pref]')){select.disabled=!currentPreferences||preferencePending||busy;if(currentPreferences&&!preferencePending)select.value=currentPreferences.actionPreferences?.[select.dataset.prefGroup]?.[select.dataset.prefName]||(select.dataset.prefGroup==='ambient'?'normal':'auto');}
     if (!currentPreferences) return;
     $('ambient-enabled').setAttribute('aria-checked', String(currentPreferences.ambientEnabled !== false));
     if (!preferencePending) $('ambient-frequency').value = ['quiet', 'normal', 'lively'].includes(currentPreferences.ambientFrequency) ? currentPreferences.ambientFrequency : 'normal';
@@ -278,9 +304,17 @@
     $('launch-hint').textContent = !enabled ? t('自动启动已关闭') : ready ? t('自动启动已开启') : t('自动联动未就绪，仍可手动启动霜铃。');
   }
   function renderActions() {
-    let count = 0;
-    for (const button of document.querySelectorAll('[data-animation]')) { const available = animationAvailable(button.dataset.animation, lastSnapshot); if (available) count++; button.disabled = busy || !api || !available; button.title = available ? '' : t('素材待完善'); }
-    $('action-count').textContent = t('{count} / {total} 可用', { count, total: ANIMATIONS.length });
+    let count = 0, total = 0;
+    for (const button of document.querySelectorAll('[data-animation]')) {
+      const name = button.dataset.animation, available = animationAvailable(name, lastSnapshot);
+      button.hidden = !available && LIBRARY_ANIMATIONS.includes(name);
+      if (!button.hidden) total++;
+      if (available) count++;
+      button.disabled = busy || !api || !available;
+      button.title = available ? '' : t('素材待完善');
+    }
+    $('action-count').textContent = t('{count} / {total} 可用', { count, total });
+    $('actions').classList.toggle('has-library', total > ANIMATIONS.length);
     for (const button of document.querySelectorAll('[data-desk]')) button.disabled = busy || !api;
   }
   const poller = createPoller({
@@ -305,7 +339,7 @@
         if (value.appearance && !appearancePending) currentAppearance = value.appearance;
         if (value.preferences && !preferencePending) {
           currentPreferences = value.preferences;
-          if (getLanguage() !== normalizeLanguage(currentPreferences.language)) applyLanguage(currentPreferences.language);
+          applyLanguage(currentPreferences.language);
         }
       }
       renderState(); renderUsage(); renderAppearance(); renderPreferences(); renderActions();
@@ -324,7 +358,9 @@
       return true;
     } catch (error) { notice(messageFor(error)); return false; }
     finally {
-      busy = false; renderState(); renderAppearance(); renderPreferences();
+      // Reads started during a slow write may still contain the old values.
+      // Invalidate those reads before exposing the completed preference change.
+      revision++; busy = false; renderState(); renderAppearance(); renderPreferences();
       document.querySelectorAll('#home,#hide,#quit,#advanced').forEach(button => button.disabled = false);
       renderActions();
     }
@@ -409,7 +445,7 @@
     markUsageOption();
   });
   document.addEventListener('pointerdown', event => { if (usagePickerOpen && !$('usage-picker').contains(event.target)) closeUsagePicker(); });
-  for (const button of document.querySelectorAll('[data-animation]')) button.addEventListener('click', () => { if (animationAvailable(button.dataset.animation, lastSnapshot)) command({ type: 'animation', name: button.dataset.animation }, { refresh: false }); });
+  for (const button of document.querySelectorAll('[data-animation]')) button.addEventListener('click', () => { if (animationAvailable(button.dataset.animation, lastSnapshot)) command({ type: 'animation', name: button.dataset.animation, ...(['running','review','waiting'].includes(button.dataset.animation)?{variantPreference:currentPreferences?.actionPreferences?.variants?.[button.dataset.animation]||'auto'}:{}) }, { refresh: false }); });
   for (const button of document.querySelectorAll('[data-desk]')) button.addEventListener('click', () => command({ type: 'desk', tab: button.dataset.desk }, { refresh: false }));
   for (const type of ['home', 'hide', 'quit', 'advanced']) $(type).addEventListener('click', () => command({ type }, { refresh: !['quit', 'hide'].includes(type) }));
   for (const id of ['height-range', 'height-number']) {
@@ -425,6 +461,30 @@
     $(id).addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); saveAppearance(); } });
   }
   $('corner').addEventListener('change', saveAppearance);
+  async function saveCompanionName(reset = false) {
+    if (preferencePending || busy || !currentPreferences) return;
+    const name = nameModel.normalizeName(reset ? '' : $('companion-name-input').value);
+    if (name === null) {
+      notice(t('名字不能超过 24 个字，且不能含换行或控制字符。'));
+      $('companion-name-input').setAttribute('aria-invalid', 'true');
+      $('companion-name-input').focus(); return;
+    }
+    preferencePending = true; renderPreferences();
+    const saved = await command({ type: 'companionName', name }, { refresh: false });
+    if (saved) {
+      currentPreferences = { ...currentPreferences, companionName: name };
+      nameDirty = false; $('companion-name-input').value = name;
+      applyLanguage(currentPreferences.language); renderState(); renderUsage();
+      notice(t(reset ? '已恢复默认名字。' : '名字已保存。'), 'success');
+    }
+    preferencePending = false; renderPreferences(); poller.refresh();
+  }
+  $('companion-name-input').addEventListener('focus', () => { editingName = true; });
+  $('companion-name-input').addEventListener('blur', () => { editingName = false; renderPreferences(); });
+  $('companion-name-input').addEventListener('input', () => { nameDirty = true; renderPreferences(); });
+  $('companion-name-input').addEventListener('keydown', event => { if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); saveCompanionName(); } });
+  $('companion-name-save').addEventListener('click', () => saveCompanionName());
+  $('companion-name-reset').addEventListener('click', () => saveCompanionName(true));
   $('auto-launch').addEventListener('click', async () => {
     if (preferencePending || busy || !currentPreferences) return;
     const enabled = currentPreferences.autoLaunch === false;
@@ -454,6 +514,7 @@
   }
   $('ambient-enabled').addEventListener('click', () => saveAmbient(currentPreferences?.ambientEnabled === false, $('ambient-frequency').value));
   $('ambient-frequency').addEventListener('change', () => saveAmbient(currentPreferences?.ambientEnabled !== false, $('ambient-frequency').value));
+  for(const select of document.querySelectorAll('[data-action-pref]'))select.addEventListener('change',async()=>{if(preferencePending||busy||!currentPreferences)return;const group=select.dataset.prefGroup,name=select.dataset.prefName,value=select.value;preferencePending=true;renderPreferences();const saved=await command({type:'actionPreference',group,name,value},{success:t('动作偏好已保存。'),refresh:false});if(saved)currentPreferences={...currentPreferences,actionPreferences:{...currentPreferences.actionPreferences,[group]:{...currentPreferences.actionPreferences?.[group],[name]:value}}};preferencePending=false;renderPreferences();poller.refresh();});
   applyLanguage(getLanguage());
   renderActions();
   document.addEventListener('visibilitychange', () => { if (document.hidden) poller.stop(); else poller.start(); });

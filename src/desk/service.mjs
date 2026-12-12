@@ -1,10 +1,13 @@
 import { mkdir, open, readFile, rename, stat } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { statfsSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { createHash, randomUUID } from 'node:crypto';
 import { STORIES, STORY_IDS } from './stories.mjs';
+import { recallDesk, deskMarkdown } from './recall.mjs';
+import { DESK_BACKUP_SCHEMA, parseDeskBackup, deskBackupDigest, deskBackupPreview } from './backup.mjs';
 import focusSleep from '../../vendor/dsh-pet/runtime/electron-helper/focus-sleep.cjs';
 import { createMemories, restoreMemories, memoriesView, advanceMemories, validMemoryCommand, validNoteIntent,
-  recordMemoryTask, recordMemoryFocus, recordMemoryBookmark, purgeMemoryBookmark, applyMemoryCommand,
+  recordMemoryTask, recordMemoryFocus, recordMemoryBookmark, recordMemoryStory, recordMemoryInteraction, purgeMemoryBookmark, updateMemoryBookmark, applyMemoryCommand,
   claimMemoryPrompt as claimPrompt } from './memories.mjs';
 
 const MINUTE = 60_000;
@@ -13,6 +16,8 @@ const PHASES = ['focus', 'break'];
 const PAUSE_REASONS = ['manual', 'sleep', 'app-exit'];
 const MAX_NOTES = 100;
 const MAX_NOTE_LENGTH = 1000;
+const MIN_STORAGE_BYTES = 3 * 1024 ** 3;
+const MAX_STORE_BYTES = 8_388_608;
 const activePaths = new Set();
 const plain = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const inRange = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
@@ -86,6 +91,12 @@ function restore(value, at) {
   memories: restoreMemories(value.memories, at) };
 }
 
+/** Validation is usable before any preference or storage mutation. */
+export function validateDeskBackup(input, { at = Date.now() } = {}) {
+  if (!epoch(at)) throw error('desk-clock-unavailable');
+  return parseDeskBackup(input, { at, restore });
+}
+
 /** One writer per private data directory; callers never supply a filename. */
 export async function createDeskService({ dataDir, now = Date.now, onNotice, autoTick = true,
   tickIntervalMs = 1000, checkpointIntervalMs = 15_000, sleepGapMs = 30_000, detectSleep = autoTick } = {}) {
@@ -98,32 +109,81 @@ export async function createDeskService({ dataDir, now = Date.now, onNotice, aut
   const delivered = new Set();
   const rejectedSleepEvents = new Set();
   const stamp = () => { const value = now(); if (!epoch(value)) throw error('desk-clock-unavailable'); return value; };
+  function checkStorage(bytes) {
+    let existing = directory;
+    for (;;) {
+      try {
+        const info = statfsSync(existing, { bigint: true });
+        if (info.bavail * info.bsize <= BigInt(MIN_STORAGE_BYTES + bytes)) throw error('desk-storage-low-space');
+        return;
+      } catch (cause) {
+        const parent = dirname(existing);
+        if (cause.code !== 'ENOENT' || parent === existing) throw cause;
+        existing = parent;
+      }
+    }
+  }
+  async function backupLegacy(contents) {
+    checkStorage(contents.length);
+    const hash = createHash('sha256').update(contents).digest('hex').slice(0, 16);
+    const backup = join(directory, `desk-before-memories-v2-${hash}.json`);
+    let handle;
+    try { handle = await open(backup, 'wx', 0o600); }
+    catch (cause) {
+      if (cause.code !== 'EEXIST') throw cause;
+      if (!(await readFile(backup)).equals(contents)) throw error('desk-migration-backup-invalid');
+      return;
+    }
+    try { await handle.writeFile(contents); await handle.sync(); }
+    finally { await handle.close(); }
+  }
+  async function backupBeforeRestore() {
+    const info = await stat(file);
+    if (!info.isFile() || info.size > MAX_STORE_BYTES) throw error('desk-restore-source-changed', 409);
+    const contents = await readFile(file);
+    if (contents.length > MAX_STORE_BYTES) throw error('desk-restore-source-changed', 409);
+    // An external edit must be reloaded deliberately, never silently replaced.
+    if (!contents.equals(Buffer.from(JSON.stringify(state) + '\n'))) throw error('desk-restore-source-changed', 409);
+    checkStorage(contents.length);
+    const backup = join(directory, `desk-before-restore-${stamp()}-${randomUUID()}.json`);
+    const handle = await open(backup, 'wx', 0o600);
+    try { await handle.writeFile(contents); await handle.sync(); }
+    finally { await handle.close(); }
+  }
   async function persist(draft) {
     draft.revision = state.revision + 1;
     const temp = `${file}.${process.pid}.${randomUUID()}.tmp`;
     try {
+      const contents = JSON.stringify(draft) + '\n';
+      const bytes = Buffer.byteLength(contents);
+      if (bytes > MAX_STORE_BYTES) throw error('desk-storage-limit');
+      checkStorage(bytes);
       focusSleep.prepareFocusActivationSync(directory, state, draft);
       await mkdir(directory, { recursive: true });
-      const contents = JSON.stringify(draft) + '\n';
-      if (Buffer.byteLength(contents) > 8_388_608) throw error('desk-storage-limit');
       const handle = await open(temp, 'wx', 0o600);
       try { await handle.writeFile(contents); await handle.sync(); }
       finally { await handle.close(); }
       await rename(temp, file);
       state = draft;
-    } catch (cause) { throw Object.assign(error('desk-storage-unavailable'), { cause }); }
+    } catch (cause) { if (cause.reason === 'desk-storage-low-space') throw cause; throw Object.assign(error('desk-storage-unavailable'), { cause }); }
   }
   try {
     const at = stamp();
     try {
       const info = await stat(file);
-      if (info.size > 8_388_608) throw error('desk-storage-invalid');
-      const contents = await readFile(file, 'utf8');
-      if (Buffer.byteLength(contents) > 8_388_608) throw error('desk-storage-invalid');
-      try { const saved = JSON.parse(contents); state = restore(saved, at); }
+      if (info.size > MAX_STORE_BYTES) throw error('desk-storage-invalid');
+      const contents = await readFile(file);
+      if (contents.length > MAX_STORE_BYTES) throw error('desk-storage-invalid');
+      let legacy = false;
+      try { const saved = JSON.parse(contents.toString('utf8')); state = restore(saved, at); legacy = saved.memories === undefined || saved.memories.version === 1; }
       catch (cause) { if (cause.reason) throw cause; throw error('desk-storage-invalid'); }
+      // Preserve the original bytes before startup pauses timers, clears
+      // notices, advances dates, or publishes the migrated v2 store.
+      if (legacy) await backupLegacy(contents);
     } catch (cause) {
-      if (cause.code === 'ENOENT') { state = defaults(at); }
+      // ENOENT means a new desk only before a source was restored. A missing
+      // backup path after that point must never turn valid old data into defaults.
+      if (cause.code === 'ENOENT' && state === undefined) { state = defaults(at); }
       else throw cause.reason ? cause : Object.assign(error('desk-storage-unavailable'), { cause });
     }
     const draft = structuredClone(state);
@@ -232,6 +292,43 @@ export async function createDeskService({ dataDir, now = Date.now, onNotice, aut
   };
   const service = {
     async snapshot() { return (await transact()).snapshot; },
+    /** Browsing and exports intentionally avoid transact/date advancement. */
+    async recall(options = {}) {
+      return enqueue(() => recallDesk({ ...publicView(state, stamp()), revision: state.revision }, options));
+    },
+    async exportMarkdown(options = {}) {
+      return enqueue(() => deskMarkdown({ ...publicView(state, stamp()), revision: state.revision }, options));
+    },
+    async exportData() {
+      return enqueue(() => {
+        const at = stamp(), desk = restore(state, at);
+        if (desk.focus.status === 'running') desk.focus.remainingMs = Math.max(0, desk.focus.endsAt - at);
+        return { schema: DESK_BACKUP_SCHEMA, createdAt: at, desk };
+      });
+    },
+    async previewRestore(backup) {
+      return enqueue(() => deskBackupPreview(validateDeskBackup(backup, { at: stamp() }), state.revision));
+    },
+    async restoreData(input) {
+      if (!keysAre(input, ['backup', 'expectedRevision', 'confirmed'], ['expectedDigest']) || input.confirmed !== true ||
+          !epoch(input.expectedRevision) || (Object.hasOwn(input, 'expectedDigest') &&
+          (typeof input.expectedDigest !== 'string' || !/^[a-f0-9]{64}$/.test(input.expectedDigest)))) throw error('invalid-desk-restore');
+      return enqueue(async () => {
+        if (input.expectedRevision !== state.revision || state.revision >= Number.MAX_SAFE_INTEGER) throw error('desk-restore-conflict', 409);
+        const at = stamp(), backup = validateDeskBackup(input.backup, { at });
+        if (input.expectedDigest && input.expectedDigest !== deskBackupDigest(backup)) throw error('desk-restore-preview-changed', 409);
+        const draft = backup.desk;
+        if (draft.focus.status === 'running') { draft.focus.status = 'paused'; draft.focus.endsAt = null; draft.focus.pauseReason = 'app-exit'; }
+        draft.focus.checkpointAt = at;
+        draft.notices = []; draft.sleepSessionId = sleepSessionId; draft.sleepRunStartedAt = null;
+        // Check both outputs before making either one. Keep every old backup.
+        checkStorage(Buffer.byteLength(JSON.stringify(state)) + Buffer.byteLength(JSON.stringify(draft)) + 2);
+        await backupBeforeRestore();
+        await persist(draft);
+        delivered.clear(); rejectedSleepEvents.clear(); lastTickAt = at;
+        return { ok: true, revision: state.revision, backupCreated: true, snapshot: publicView(state, at) };
+      });
+    },
     async tick() { return transact(); },
     async command(input) {
       if (!validDeskCommand(input)) throw error('invalid-desk-command');
@@ -268,13 +365,14 @@ export async function createDeskService({ dataDir, now = Date.now, onNotice, aut
             const changed = draft.journal.selectedId !== input.id || !draft.journal.readIds.includes(input.id);
             draft.journal.selectedId = input.id;
             if (!draft.journal.readIds.includes(input.id)) draft.journal.readIds.push(input.id);
-            return changed;
+            return recordMemoryStory(draft.memories, input.id, 'opened', at) || changed;
           }
           case 'story.favorite': {
             const had = draft.journal.favoriteIds.includes(input.id);
             draft.journal.favoriteIds = draft.journal.favoriteIds.filter(id => id !== input.id);
             if (input.favorite) draft.journal.favoriteIds.push(input.id);
-            return had !== input.favorite;
+            const recorded = input.favorite && !had && recordMemoryStory(draft.memories, input.id, 'favorite', at);
+            return recorded || had !== input.favorite;
           }
           case 'story.position': {
             const changed = draft.journal.positionById[input.id] !== input.position;
@@ -300,9 +398,13 @@ export async function createDeskService({ dataDir, now = Date.now, onNotice, aut
             const value = key === 'text' ? input.text.trim() : input[key];
             const intentChanged = input.type === 'note.update' && Object.hasOwn(input, 'intent') && (note.intent ?? 'none') !== input.intent;
             if (note[key] === value && !intentChanged) return false;
+            const previousText = note.text;
             note[key] = value; note.updatedAt = Math.max(at, note.createdAt);
             if (intentChanged) { note.intent = input.intent; note.resolved = false; }
-            if (input.type === 'note.update') recordMemoryBookmark(draft.memories, note, at);
+            if (input.type === 'note.update') {
+              if (previousText !== note.text) updateMemoryBookmark(draft.memories, note.id, note.text, at, previousText);
+              recordMemoryBookmark(draft.memories, note, at);
+            }
             return true;
           }
         }
@@ -312,6 +414,12 @@ export async function createDeskService({ dataDir, now = Date.now, onNotice, aut
     async recordTask(event) {
       let recorded = false;
       await transact((draft, at) => { recorded = recordMemoryTask(draft.memories, event, at); return recorded; });
+      return recorded;
+    },
+    /** Confirmed local click/drag metadata; deliberately absent from command IPC. */
+    async recordInteraction(event) {
+      let recorded = false;
+      await transact((draft, at) => { recorded = recordMemoryInteraction(draft.memories, event, at); return recorded; });
       return recorded;
     },
     async claimMemoryPrompt(id) {

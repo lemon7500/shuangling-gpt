@@ -13,7 +13,7 @@ import { promisify } from 'node:util';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as animationContract from '../windows/outline-contract.mjs';
-import { validatePackagedAnimationInventory } from './portable-media-inventory.mjs';
+import { inspectPackagedActionLibrary, validatePackagedAnimationInventory } from './portable-media-inventory.mjs';
 
 const run = promisify(execFile);
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -29,6 +29,7 @@ const packageInfo = await json(join(root, 'package.json'));
 const mediaInfo = await json(join(root, 'reports/windows-assets.json'));
 if (!/^reports\/windows-action-frames(?:-v\d{3,6})?\.json$/.test(mediaInfo.motionManifest ?? '')) throw new Error('Invalid accepted motion manifest');
 const { names: animationNames } = validatePackagedAnimationInventory(mediaInfo, animationContract);
+const actionLibrary = await inspectPackagedActionLibrary(root, animationContract);
 const args = process.argv.slice(2);
 const allowedFlags = new Set(['--runtime-source', '--stage-only', '--finalize', '--plan']);
 for (let i = 0; i < args.length; i++) {
@@ -64,6 +65,7 @@ const fixedFiles = [
 ];
 const fixedTrees = ['src/bridge', 'src/desk', 'src/settings', 'src/plugin', 'src/lifecycle', 'vendor/dsh-pet/runtime/electron-helper'];
 for (const name of animationNames) fixedFiles.push(`windows/assets/shuangling/${name}.webm`);
+fixedFiles.push(...actionLibrary.files);
 
 function under(base, target) {
   const rel = relative(resolve(base), resolve(target));
@@ -193,6 +195,10 @@ async function verifyMediaAt(directory) {
   const profile = require(join(directory, 'vendor', 'dsh-pet', 'runtime', 'electron-helper', 'shuangling-motion.js'));
   const { verifyOutlineAssetContract } = await import(new URL('../windows/outline-contract.mjs', import.meta.url));
   verifyOutlineAssetContract({ profile, manifestPath: motion, assetDirectory: join(directory, 'windows', 'assets', 'shuangling'), animations: assets.animations });
+  if (directory !== root) {
+    const stagedLibrary = await inspectPackagedActionLibrary(directory, animationContract);
+    if (stagedLibrary.registrySha256 !== actionLibrary.registrySha256) throw new Error('Staged action library differs from source');
+  }
 }
 async function checkPackage() {
   const list = await filesIn(stage);

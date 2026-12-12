@@ -2,9 +2,9 @@ const visible = value => ['desktop', 'both'].includes(value?.display);
 const activeGesture = value => ['pointer', 'dragging', 'throwing', 'blocked'].includes(value?.phase);
 const messages = {
   daily: {
-    'zh-CN': '新的一页，我写好了。想看时，到霜铃手记里一起翻翻。',
-    'zh-TW': '新的一頁，我寫好了。想看時，到霜鈴手記裡一起翻翻。',
-    en: 'A new page is ready. We can read it together in my journal whenever you like.',
+    'zh-CN': '新的一页，我写好了。想看时，到手记里一起翻翻。',
+    'zh-TW': '新的一頁，我寫好了。想看時，到手記裡一起翻翻。',
+    en: 'A new page is ready. We can read it together in the journal whenever you like.',
   },
   continue: {
     'zh-CN': '上次夹住的那一页，今天想接着写吗？书签还在手记里。',

@@ -33,4 +33,14 @@ export class UsageSelectionStore {
       throw Object.assign(new Error('usage-selection-save-failed'), { reason: 'usage-selection-save-failed' });
     }
   }
+
+  async clear() {
+    const temp = `${this.path}.${process.pid}.${randomUUID()}.tmp`;
+    try {
+      await this.writeFile(temp, JSON.stringify({ version: 1, threadId: null }, null, 2)+'\n', { mode: 0o600 });
+      await this.rename(temp, this.path);
+    } catch {
+      throw Object.assign(new Error('usage-selection-save-failed'), { reason:'usage-selection-save-failed' });
+    }
+  }
 }

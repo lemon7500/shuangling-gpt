@@ -1,133 +1,153 @@
-# 霜白小工具 / 霜白小工具 / Frost desk
+# 桌面工具与动作 / 桌面工具與動作 / Desktop tools and actions
 
 [简体中文](#简体中文) · [繁體中文](#繁體中文) · [English](#english)
 
 ## 简体中文
 
-右键霜铃，在「总览」点击「专注」「霜铃手记」或「我的书签」，打开独立工具窗。它不改变宠物的大小、位置或聊天绑定，失去焦点也不会像右键面板一样关闭。界面与手记沿用设置中的简体中文、繁體中文或 English。
+右键霜铃，在「总览」选择 **专注、手记、我的书签**。三个工具共用独立窗口，切到其他应用时仍然打开，桌宠的位置、大小和任务联动保持不变。
 
-本页描述 1.9.1；Windows 免安装包包含本页功能。本版采用统一线条图标和离线霞鹜文楷短标签，保留已有功能与动画。首次打开工具直接进入所选页面，保存中切页或确认关闭会等待写入完成；断连时保留草稿及已确认的界面语言，不把读取失败当成空记录。
+**版本范围**　[Windows v1.9.2](https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.9.2) 提供基础工具和 12 项动作。以下按主分支说明，新增的 10 项点播动作、动作偏好、自定义名字、随记、搜索导出和备份恢复需要对应的新版程序与素材。
 
-### 专注
+### 动作与偏好
 
-默认专注 25 分钟、休息 5 分钟。尚未开始或本段完成后，可修改专注 10–120 分钟、休息 1–30 分钟并保存；每次均需手动点击「开始专注」或「开始休息」。暂停会保留剩余时间，「继续计时」从该时间恢复，「结束本段」回到未开始状态。计时进行或暂停期间先结束本段，才能重新配置时长。
+打开「动作」可直接点播。完整主分支共有 **22 项菜单动作**，28 份 WebM 中另有 3 段经典变体和 3 段拖拽动画。
 
-关闭工具窗不会停止计时；休眠和应用退出会暂停，重开后由你决定何时继续。完成一段后不会自动开始休息或下一轮。异常退出后按最近已保存的检查点恢复为暂停，不把离线时间计入专注；最后一次检查点之后的少量进度可能未保存。这里的计时不代表 Codex 的模型工作时长，也不会创建模型任务。
+| 用途 | 动作 |
+| --- | --- |
+| 任务与互动 | 安静陪伴、认真思考、检查工作、等你回答、开心挥手、轻轻小跳、收起动作 |
+| 移动与自主陪伴 | 向左小跑、向右小跑、翻看见闻、侧望微光、轻舒双翼 |
+| 新增 · 仅手动点播 | 霜枝秋千、提裙浅礼、霜蝶来访、绒垫小憩、檐铃轻叩、照料小花、见闻落印、雪雀借过、扫拢落叶、桌边两拍 |
 
-到时提醒遵守任务与用户操作优先：Codex 忙碌、霜铃隐藏、拖拽或手动接管时，不抢播动作、不自动显示桌宠，也不在恢复后补播过时提醒。
+点播不改变 Codex 的真实任务状态。拖拽会依次播放托起、悬停循环和放下。阅读中收到任务时会先收书，过渡可能需要约 4.4 秒。实际流畅度受设备和解码负载影响。
 
-### 霜铃手记
+- **设置 → 自主陪伴**　安静、适中、活跃的基础间隔依次为 45–90、25–45、12–25 秒，从上个动作结束后计算。完整待机片段可能延长等待时间。
+- **动作偏好**　翻看见闻、侧望微光、轻舒双翼的默认权重为 40∶40∶20，冷却时间依次为 180、45、120 秒。可分别选择喜欢、正常、少播或不播。系统会跳过缺少素材、冷却中和刚播放过的自主动作。新增十项不参与自动轮换。
+- **动作版本**　认真思考、检查工作和等你回答可选自动选择、优先新版或优先经典。有两版可用时，手动点播同一动作最多连续两次选中相同版本。
+- **设置 → 角色名字**　输入最多 24 个 Unicode 码点，点击「保存名字」。组合表情可能占多个码点。自定义名随重启保留，切换语言也不会翻译。点击「恢复默认」即可使用当前语言的内置名字。悬停名字使用 12 像素霞鹜文楷，过长时单行省略。手记标题、故事和书签保持原样。
 
-六篇角色短篇依次为「风铃下的名字」「那枚玫瑰」「歪了一点的书签」「没写满的一页」「窗边的微光」「第一条见闻」，每篇均有三语正文。选择一篇会标记已读；收藏按钮与「只看收藏」用于整理，滚动位置按篇保留，停止滚动约半秒后保存。它们是固定创作故事，不是对你聊天内容的记录或总结。
+### 专注与休息
 
-### 我的书签
+默认专注 25 分钟、休息 5 分钟。未开始或本段完成时，可将专注设为 10–120 分钟，休息设为 1–30 分钟。每一段都由你启动，期间可暂停、继续或结束。
 
-手动填写文字后点击保存，可编辑、置顶、归档、移出归档和删除。归档也计入 100 条总上限；每条最多 1,000 字符。删除需再次确认。书签是纯文本，保存的地址不会自动打开。关闭窗口或按 Esc 时，如果还有未保存输入，会先让你选择继续编辑或放弃修改；中文输入候选期间的 Esc 不会关闭工具窗。
+关闭工具窗后计时继续。系统睡眠或桌宠退出会暂停计时。异常退出后按最近保存的进度暂停，最后一小段进度可能丢失，离线时间不计入专注。Codex 忙碌、桌宠隐藏、拖拽或手动接管期间，到时提醒不会抢播动作、唤出桌宠或事后补播。
 
-### 我们的日常
+### 手记与书签
 
-「霜铃手记」内保留六篇「霜境往事」，另有「我们的日常」。书签可选「值得记住」或「下次继续」；普通书签不会自动引用。新功能从启用时起记录可确认的根聊天轮次结束、已完成的专注，以及主动留下的片段，不读取或概括聊天正文，也不把一轮结束写成整个项目完成。
+「霜境往事」收录六篇三语短篇。选择一篇会标记已读，可收藏并筛选。停止滚动约半秒后按篇保存进度。日常记录只记下主动翻开或收藏的行为。
 
-跨日后，有记录的日期会形成一页三语手记。可以「补一句」、编辑当前语言正文、移除某个片段，或「留到下次」打开预填的书签编辑器；预填内容需手动保存。回应以你的文字保留，后续页面可以接着提起；继续书签可再次打开、暂放或标记告一段落。没有记录的日子不会编造工作。
+1. **记一件小事**　在「手记 → 我们的日常」留下当天的片段，每天最多 5 条，每条最多 240 字符。可修改或删除，保存时不会自动创建书签。
+2. **次日回看**　跨日后，有记录的日期会生成一页日记。每页最多 12 个来源，正文选取一两件重点，优先采用小事、回应和书签进展，也可纳入短篇互动、专注和轻互动。数据较少时篇幅会缩短。霜铃以第一人称讲述，三语共用选材，保留你的原话。重启、阅读和切换语言不会重写页面，旧页继续沿用原有写法。
+3. **补一句或留到下次**　可补写回应、编辑当前语言正文或移除片段。「留到下次」会将选中的原文填入书签编辑器，确认保存后才创建书签。「下次继续」书签可打开、暂放或标记告一段落。处理后三天内不会再次提示，已完成或归档的书签不再提示。
+4. **搜索和导出**　按关键词、日期或关联书签筛选日记，在书签中查看「相关日记」。「导出 Markdown」按当前语言和筛选条件导出可读文本，可能包含回应、片段和符合条件的书签，分享前请检查全文。
 
-「记录设置」中的自动记录和轻提示分开控制，默认开启。关闭记录后停止新采集、生成与提示，旧页仍可阅读；只关轻提示仍会记录。每天最多一次气泡，只在桌宠可见、空闲且未被接管时显示，忙碌或隐藏时不自动开窗。继续书签处理后冷却三天，已完成或归档的书签不再提示。
+「我的书签」支持搜索、编辑、置顶、归档、移出归档和确认删除。含归档在内最多 100 条，每条最多 1,000 字符。普通书签不会自动写入日记，可主动标为「值得记住」或「下次继续」。书签使用纯文本，网址不会自动打开。关闭窗口或按 Esc 时会提示处理未保存的编辑，输入法选字时按 Esc 不会关闭窗口。断连时请保留窗口，恢复连接后再保存草稿。
 
-删除书签时，默认同时移除手记中的派生引用，也可以在确认区选择保留。修改或清空原回应会同步更新派生引用。自动正文会相应重建；你改过的正文保留，仅将匹配来源的直接引用替换成「…」。自己另写的转述或独立回应仍由你编辑。旧页不会自动删除；达到365页上限时暂停新增，可自行删除旧页后继续。全部在本机保存，无额外模型请求或生成积分消耗。
+在「记录设置」可分别关闭自动记录和轻提示，两项默认开启。关闭记录后停止采集、生成及提示，既有页面仍可阅读。只关提示则继续记录。每天最多提示一次，仅在霜铃可见、空闲且未被接管时显示。
 
-### 自主陪伴
+### 备份与恢复
 
-安静／适中／活跃的基础间隔分别为 45–90／25–45／12–25 秒，从前一个动作真实结束后计算；完整常态片段播完可能略长。看书冷却 180 秒、侧望冷却 45 秒、舒翼冷却 120 秒，均从动作结束起算，不连续重复同种自主动作。可用动作的选择权重为看书 40%、侧望 40%、舒翼 20%；冷却中的动作暂不参与选择。
+1. 保存工具窗中的编辑，打开 **设置 → 高级设置 → 备份与恢复**，点击「导出备份」，将 JSON 文件放在私人目录。Markdown 用于阅读，恢复时请选择 JSON 备份。
+2. 点击「选择备份」，核对日记和书签数量、日期范围及提示。预览有效期为 5 分钟，期间数据变化需重新预览。
+3. 「确认恢复」会先保留本地副本，再**替换**当前工具数据及备份内的偏好。计时中的专注恢复为暂停，旧提醒不会补播。若备份未指定用量聊天或本机找不到对应聊天，保留当前选择。
 
-在右键面板「设置」切换自主陪伴，并选择安静、适中或活跃。闲暇动作只使用已安装且已接纳的素材，遵守间隔、冷却与用户操作优先规则。1.9.0 动作页的 12 个动作均可用，新增「侧望微光」「轻舒双翼」「翻看见闻」。阅读采用已接纳的 10 秒暂定版，本次接入由既有样片本地调整阅读节奏，不额外生成视频；书本高度及翻页靠脸的细节仍可继续优化。页面计数以实际安装的接纳素材为准。隐藏或退出后，工具不会擅自重新显示宠物。
-
-点击思考、检查或等待时，从新旧两个版本随机选播，同一版本不连续超过两次；这不改变真实任务状态。拖拽使用托起、持续循环和放下三个阶段。看书中收到任务会先自然收书，不以突然切姿势代替衔接；播放与解码仍在优化，不承诺所有电脑零丢帧。
-
-### 本地保存与隐私
-
-计时状态、阅读／收藏／位置、书签文字及时间戳保存在 `windows/data/desk.json`；若明确使用独立数据目录，则在该目录的 `desk.json`。自主陪伴偏好保存在既有的本地偏好文件中。迁移时先退出应用，再备份和复制整个数据目录，不要覆盖正在运行的状态文件。
-
-工具不自动读取剪贴板、浏览器页面或对话来生成书签，不需要 API Key，也不添加模型请求或上传服务。你手动粘贴并保存的内容仍会存入本机文件；它不是加密保险库，分享诊断或备份前请检查。界面只能调用固定的本机接口，不会得到接口凭据。详细字段见 [BRIDGE](../BRIDGE.md#frost-desk-and-ambient-preferences)，整体隐私说明见 [PRIVACY](PRIVACY.md)。
+手动迁移整个数据目录前请完整退出霜铃。有关备份范围、引用清理及容量，见[隐私与本地数据](PRIVACY.md)和[本机接口](../BRIDGE.md#frost-desk-and-ambient-preferences)。
 
 ## 繁體中文
 
-按右鍵開啟霜鈴面板，在「總覽」點選「專注」「霜鈴手記」或「我的書籤」，即可開啟獨立工具視窗。它不改變桌寵大小、位置或聊天綁定，失去焦點也不會關閉。介面與手記沿用設定中的簡體中文、繁體中文或 English。
+在霜鈴上按右鍵，從「總覽」選擇 **專注、手記、我的書籤**。三項工具共用獨立視窗，切換至其他應用程式時仍會保持開啟，桌寵的位置、大小與任務連動維持不變。
 
-本頁描述 1.9.1；Windows 免安裝包包含本頁功能。本版採用統一線條圖示及離線霞鶩文楷短標籤，保留既有功能與動畫。首次開啟直接進入所選頁面，儲存中切頁或確認關閉會等待寫入完成；斷線時保留草稿及已確認的介面語言，不將讀取失敗視為空紀錄。
+**版本範圍**　[Windows v1.9.2](https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.9.2) 提供基本工具與 12 項動作。以下依主分支說明，新增的 10 項點播動作、動作偏好、自訂名字、隨記、搜尋匯出及備份還原需要對應的新版程式與素材。
 
-### 專注
+### 動作與偏好
 
-預設專注 25 分鐘、休息 5 分鐘。尚未開始或本段完成後，可儲存專注 10–120 分鐘、休息 1–30 分鐘的時長；每一段都須手動開始。暫停保留剩餘時間，「繼續計時」接續該時間，「結束本段」回到未開始狀態。計時中或暫停時，先結束本段才能變更時長。
+開啟「動作」即可點播。完整主分支共有 **22 項選單動作**，28 份 WebM 中另有 3 段經典變體與 3 段拖曳動畫。
 
-關閉工具視窗仍繼續計時；休眠及退出應用程式會暫停，重開後須手動恢復。完成後不會自動開始休息或下一輪。異常退出時依最近儲存的檢查點恢復為暫停，不計入離線時間，最後一次檢查點後的少量進度可能遺失。這個計時不是 Codex 模型工作時長，也不會建立模型工作。
+| 用途 | 動作 |
+| --- | --- |
+| 任務與互動 | 安靜陪伴、認真思考、檢查工作、等你回答、開心揮手、輕輕小跳、收起動作 |
+| 移動與自主陪伴 | 向左小跑、向右小跑、翻看見聞、側望微光、輕舒雙翼 |
+| 新增 · 僅手動點播 | 霜枝鞦韆、提裙淺禮、霜蝶來訪、絨墊小憩、簷鈴輕叩、照料小花、見聞落印、雪雀借過、掃攏落葉、桌邊兩拍 |
 
-到時提醒遵守工作與使用者操作優先：Codex 忙碌、霜鈴隱藏、拖曳或被手動接管時，不搶播動作、不自行顯示桌寵，恢復後也不補播過時提醒。
+點播不影響 Codex 的實際任務狀態。拖曳會依序播放托起、懸停循環與放下。閱讀時收到任務會先收書，過渡可能需要約 4.4 秒。實際流暢度受裝置和解碼負載影響。
 
-### 霜鈴手記與我的書籤
+- **設定 → 自主陪伴**　安靜、適中、活躍的基本間隔依序為 45–90、25–45、12–25 秒，從上個動作結束後計算。完整待機片段可能延長等待時間。
+- **動作偏好**　翻看見聞、側望微光、輕舒雙翼的預設權重為 40∶40∶20，冷卻時間依序為 180、45、120 秒。可分別選擇喜歡、正常、少播或不播。系統會略過缺少素材、冷卻中及剛播放過的自主動作。新增十項不會自動輪播。
+- **動作版本**　認真思考、檢查工作與等你回答可選自動選擇、優先新版或優先經典。兩個版本皆可用時，手動點播同一動作最多連續兩次選中相同版本。
+- **設定 → 角色名字**　輸入最多 24 個 Unicode 碼點，點選「儲存名字」。組合表情可能占多個碼點。重新啟動會保留自訂名字，切換語言也不會翻譯。點選「恢復預設」可使用目前語言的內建名字。滑鼠停留時顯示的名字採 12 像素霞鶩文楷，過長時以單行省略。手記標題、故事和書籤維持原樣。
 
-六篇固定創作短篇依序為「風鈴下的名字」「那枚玫瑰」「歪了一點的書籤」「沒寫滿的一頁」「窗邊的微光」「第一條見聞」，各有三語內容。選取即標記已讀，可收藏及只看收藏；每篇保留閱讀位置，停止捲動約半秒後儲存。它們不會摘要或記錄你的聊天。
+### 專注與休息
 
-書籤由你手動輸入及儲存，支援編輯、置頂、封存、移出封存和刪除。最多 100 條（含封存），每條最多 1,000 字元；刪除須再次確認。文字中的位址不會自動開啟。未儲存內容遇到關閉或 Esc 時，會先詢問繼續編輯或放棄；中文輸入候選期間不會被 Esc 關閉。
+預設專注 25 分鐘、休息 5 分鐘。未開始或本段完成時，可將專注設為 10–120 分鐘，休息設為 1–30 分鐘。每一段皆由你啟動，期間可暫停、繼續或結束。
 
-### 我們的日常
+關閉工具視窗後計時繼續。系統睡眠或桌寵結束執行時會暫停計時。異常結束後依最近儲存的進度暫停，最後一小段進度可能遺失，離線時間不計入專注。Codex 忙碌、桌寵隱藏、拖曳或手動接管期間，時間到時不會插播動作、喚出桌寵或事後補播提醒。
 
-手記保留六篇「霜境往事」，另設「我們的日常」。書籤可選「值得記住」或「下次繼續」；普通書籤不會自動引用。從啟用時起，只記錄可確認的根聊天輪次結束、完成的專注及你主動留下的片段，不讀取或摘要聊天正文，不將一輪結束說成整個專案完成。
+### 手記與書籤
 
-跨日後，有紀錄的日期會形成一頁三語手記。可以補一句、編輯目前語言正文、移除片段，或「留到下次」開啟預填的書籤編輯器；仍須自行儲存。你的回應會保留，也能在後續頁面接續提起。繼續書籤可再次開啟、暫放或標為告一段落；空白的日子不編造工作。
+「霜境往事」收錄六篇三語短篇。選擇一篇會標記已讀，可收藏並篩選。停止捲動約半秒後，系統會依篇儲存進度。日常記錄僅記下主動翻開或收藏的行為。
 
-自動記錄和輕提示於「記錄設定」分開開關，預設開啟。關閉記錄即停止新蒐集、生成和提示，舊頁仍可閱讀；只關提示仍會記錄。氣泡每天最多一次，只在桌寵可見、閒暇且未被接管時顯示，不強制開窗。繼續書籤處理後冷卻三天，已完成或封存後不再提示。
+1. **記一件小事**　在「手記 → 我們的日常」留下當天的片段，每天最多 5 則，每則最多 240 字元。可修改或刪除，儲存時不會自動建立書籤。
+2. **隔日回顧**　跨日後，有記錄的日期會產生一頁日記。每頁最多 12 個來源，內文選取一兩件重點，優先採用小事、回應和書籤進展，也可納入短篇互動、專注與輕互動。素材較少時篇幅會縮短。霜鈴以第一人稱敘述，三語共用選材，保留你的原話。重新啟動、閱讀與切換語言不會改寫頁面，舊頁沿用原有寫法。
+3. **補一句或留到下次**　可補寫回應、編輯目前語言的內文或移除片段。「留到下次」會將選取的原文填入書籤編輯器，確認儲存後才建立書籤。「下次繼續」書籤可開啟、暫放或標記告一段落。處理後三天內不再提示，已完成或封存的書籤不再提示。
+4. **搜尋與匯出**　依關鍵字、日期或關聯書籤篩選日記，在書籤中查看「相關日記」。「匯出 Markdown」會依目前語言與篩選條件匯出可閱讀的文字，可能包含回應、片段和符合條件的書籤，分享前請檢查全文。
 
-刪除書籤預設一併移除手記衍生引用，也能在確認區選擇保留。修改或清空原回應會同步更新衍生引用。自動正文會重建；手改正文保留，只將相符的直接引用替換為「…」。自行轉述或獨立回應仍由你編輯。不自動刪除舊頁；達365頁時暫停新增，可自行刪除舊頁後繼續。資料留在本機，不新增模型請求或消耗生成積分。
+「我的書籤」支援搜尋、編輯、置頂、封存、移出封存與確認刪除。含封存在內最多 100 則，每則最多 1,000 字元。一般書籤不會自動寫入日記，可主動標為「值得記住」或「下次繼續」。書籤採用純文字，網址不會自動開啟。關閉視窗或按 Esc 時會提示處理未儲存的編輯，輸入法選字時按 Esc 不會關閉視窗。斷線時請保留視窗，恢復連線後再儲存草稿。
 
-### 自主陪伴與本機資料
+「記錄設定」可分別關閉自動記錄與輕提示，兩者預設開啟。關閉記錄後會停止蒐集、產生新頁及提示，既有頁面仍可閱讀。只關提示則繼續記錄。每天最多提示一次，僅在霜鈴可見、閒置且未被接管時顯示。
 
-安靜／適中／活躍的基本間隔分別為 45–90／25–45／12–25 秒，從前一個動作真正結束後計算；完整常態片段播完可能略長。看書冷卻 180 秒、側望冷卻 45 秒、舒翼冷卻 120 秒，均從動作結束起算，不連續重複同種自主動作。可用動作的選擇權重為看書 40%、側望 40%、舒翼 20%；冷卻中的動作暫不參與選擇。
+### 備份與還原
 
-於右鍵面板「設定」開關自主陪伴，頻率為安靜／適中／活躍。閒暇動作只選已安裝且已接納的素材，保留間隔、冷卻及使用者操作優先。1.9.0 動作頁的 12 個動作均可用，新增「側望微光」「輕舒雙翼」「翻看見聞」。閱讀採用已接納的 10 秒暫定版，本次接入由既有樣片在本機調整閱讀節奏，不額外生成影片；書本高度及翻頁靠臉的細節仍可繼續改善。頁面計數以實際安裝的接納素材為準。隱藏或退出後不會自行再顯示桌寵。
+1. 儲存工具視窗中的編輯，開啟 **設定 → 進階設定 → 備份與還原**，點選「匯出備份」，將 JSON 檔案放在私人資料夾。Markdown 供閱讀使用，還原時請選擇 JSON 備份。
+2. 點選「選擇備份」，核對日記與書籤數量、日期範圍及提示。預覽有效期為 5 分鐘，期間資料變動須重新預覽。
+3. 「確認還原」會先保留本機副本，再**取代**目前工具資料及備份內的偏好設定。計時中的專注還原為暫停，舊提醒不會補播。若備份未指定用量聊天或本機找不到對應聊天，會保留目前選擇。
 
-點選思考、檢查或等待時，從新舊兩版隨機播放，同一版不連續超過兩次；這不改變真實工作狀態。拖曳採用托起、持續循環與放下三階段。看書時收到工作會先自然收書，不以突然換姿勢取代銜接；播放與解碼仍持續改善，不承諾所有電腦都零掉格。
-
-計時、閱讀／收藏／位置、書籤文字及時間戳儲存在 `windows/data/desk.json`，或明確指定資料目錄中的 `desk.json`；自主陪伴偏好仍放在既有偏好檔案。備份或搬移前先退出應用程式，再複製整個資料目錄。
-
-工具不會自動從剪貼簿、瀏覽器或聊天擷取書籤，不需 API Key，不新增模型請求或上傳服務。你自行貼上並儲存的私人內容也會留在本機；檔案不是加密保險庫，分享前請檢查。介面只使用固定本機能力，不會取得介面憑證。詳見 [BRIDGE](../BRIDGE.md#frost-desk-and-ambient-preferences) 及 [PRIVACY](PRIVACY.md)。
+手動移轉整個資料目錄前請完整結束霜鈴。備份範圍、引用清理與容量詳見[隱私與本機資料](PRIVACY.md)和[本機介面](../BRIDGE.md#frost-desk-and-ambient-preferences)。
 
 ## English
 
-Right-click Shuangling and choose **Focus**, **Shuangling’s journal** or **My bookmarks** in **Overview**. This opens a separate Frost desk window without moving/resizing the pet or changing its chat binding. It stays open when it loses focus. The interface and stories use your chosen Simplified Chinese, Traditional Chinese or English language.
+Right-click Shuangling and choose **Focus**, **Journal** or **My bookmarks** under **Overview**. The tools share a separate window that stays open when you switch apps. Opening it leaves your companion's position, size and task sync unchanged.
 
-This guide describes version 1.9.1; the Windows portable package includes these features. This release uses consistent line icons and offline LXGW WenKai for short labels, retaining existing functions and animation files. A cold open goes directly to the requested page. Navigation or a confirmed close waits for pending saves; a disconnection preserves drafts and the last confirmed interface language rather than treating failed reads as empty records.
+**Version scope**　[Windows v1.9.2](https://github.com/lemon7500/shuangling-gpt/releases/tag/v1.9.2) includes the core tools and 12 actions. This guide covers the main branch. The ten additional actions, action preferences, custom names, daily moments, search, export and backup controls require the newer code and assets.
 
-### Focus
+### Actions and preferences
 
-Defaults are 25 minutes of focus and a 5-minute break. While idle or completed, save a focus duration of 10–120 minutes and a break duration of 1–30 minutes. Start every session manually. Pause preserves remaining time; Resume continues it; End session resets to idle. End a running/paused session before changing durations.
+Choose **Actions** to play a clip. A full main-branch installation offers **22 menu actions**. The 28 WebM files also include three classic variants and three drag clips.
 
-Closing the tool window keeps the timer running. Sleep or application exit pauses it; reopening requires a manual resume. Completion never starts a break or the next focus session automatically. After an unexpected exit, the last saved checkpoint is restored as paused, without counting offline time as focus. Some progress since the last checkpoint may be lost. This timer does not measure Codex model work and does not start model tasks.
+| Use | Actions |
+| --- | --- |
+| Tasks and interaction | Keep company, Thinking, Reviewing, Waiting for your reply, Wave, Little jump, Settle down |
+| Movement and ambient company | Run left, Run right, Read journal, Glance at light, Stretch wings |
+| New · on demand only | Frost swing, Curtsy, Ice butterfly, Cushion nap, Tap the bell, Tend flowers, Stamp a page, Snowfinch, Sweep leaves, Two steps |
+
+Playing a clip leaves the underlying Codex task unchanged. Dragging has three phases, from lifting through a continuous hover loop to setting down. When a task arrives during reading, Shuangling puts the book away first. This transition can take about 4.4 seconds. Playback depends on the device and decoder load.
+
+- **Settings → Ambient company** · Quiet, Normal and Lively use intervals of 45–90, 25–45 and 12–25 seconds from the previous action's end. Finishing an idle clip can extend the interval.
+- **Action preferences** · Reading, glancing and stretching have default weights of 40, 40 and 20, with cooldowns of 180, 45 and 120 seconds respectively. Choose Prefer, Normal, Less often or Off for each. The scheduler skips missing clips, actions on cooldown and immediate repeats. The ten new actions stay out of this rotation.
+- **Variants** · Thinking, Reviewing and Waiting for your reply offer Automatic, Prefer current and Prefer classic. When both versions are available, playing the same action manually selects a given version at most twice in a row.
+- **Settings → Companion name** · Enter up to 24 Unicode code points and select **Save name**. Some emoji use several code points. The name survives restarts and language changes. **Reset** restores the current language's default. Hover labels use 12 px LXGW WenKai and truncate long names on one line. Renaming leaves the Journal title, stories and bookmarks unchanged.
+
+### Focus and breaks
+
+The timer defaults to 25 minutes of focus and a five-minute break. Before starting or after finishing a session, set focus to 10–120 minutes and breaks to 1–30 minutes. Start each session manually. You can pause, resume or end it at any time.
+
+Closing the tools window keeps the timer running. System sleep or quitting the companion pauses it. After an unexpected exit, the timer resumes in a paused state at its most recent checkpoint. Recent progress may be lost. Offline time never counts as focus. If Codex is busy or the companion is hidden, being dragged or under manual control, the reminder will neither interrupt playback nor bring the companion back. Expired reminders are skipped.
 
 ### Journal and bookmarks
 
-The six fixed fictional entries are **A Name Beneath the Chimes**, **The Rose Keepsake**, **A Slightly Crooked Bookmark**, **Room for Tomorrow**, **Light by the Window**, and **Her First Travel Entry**. Each has three language versions. Selecting an entry marks it read. Favorite entries, filter favorites, and return to each entry’s saved reading position. Position writes wait for about half a second after scrolling stops. Stories do not summarize or record your conversations.
+**Frost Library stories** contains six stories in three languages. Selecting one marks it as read in the library. You can favorite stories and filter the list. Each story's reading position is saved about half a second after scrolling stops. Daily entries only describe opening or favoriting a story.
 
-Bookmarks are manually entered plain text. Create, edit, pin, archive, unarchive or delete them. The limit is 100 entries including archived ones, with at most 1,000 characters each. Deletion requires a second confirmation; addresses in text do not automatically open. Closing or pressing Esc with unsaved text offers Keep editing or Discard and close. Escape during Chinese input composition does not close the window.
+1. **Add a little moment** under **Journal → Our days together**. Save up to five moments per local day, up to 240 characters each. Edit or delete them as needed. Saving a moment does not create a bookmark.
+2. **Look back the next day.** A day with recorded activity gets an entry after the date changes. Each page can reference up to 12 sources. Shuangling writes in the first person about one or two events, prioritizing your moments, replies and bookmark updates. Story interactions, focus and occasional taps or drags can also appear. Quiet days get shorter entries. All three languages use the same events and preserve your original words. Reopening, restarting and changing languages leave the writing intact. Earlier pages keep their original style.
+3. **Add a word** to reply, edit the current language's entry or remove a fragment. **Keep for next time** fills in a bookmark with the selected source text. Save it to create the bookmark. Open, defer or finish a **Continue next time** bookmark. Prompts pause for three days after you act on one. Completed and archived bookmarks no longer prompt you.
+4. **Search and export.** Filter by keyword, date or linked bookmark. Use **Related entries** from a bookmark to revisit matching days. **Export Markdown** uses the current language and filters. Review the entire file before sharing because it can include replies, fragments and matching bookmarks.
 
-### Our days together
+Use **My bookmarks** to search, edit, pin, archive, unarchive or confirm deletion. The limit is 100 bookmarks including archived items, with up to 1,000 characters each. Mark a bookmark **Worth remembering** or **Continue next time** to make it eligible for a journal entry. Ordinary bookmarks stay out of automatic entries. Links remain plain text. Closing the window or pressing Esc prompts you about unsaved edits. Esc during input method composition leaves the window open. If the connection drops, keep the window open and save your draft after reconnecting.
 
-The journal keeps its six **Frost Library stories** and adds **Our days together**. Mark a bookmark **Worth remembering** or **Continue next time** to include a moment; ordinary bookmarks are not quoted automatically. Collection starts when enabled and uses confirmed root-chat turn endings, completed focus sessions and words you explicitly save. Conversation bodies are not read or summarized, and a finished turn is never described as a finished project.
+**Memory settings** has separate switches for daily recording and reminders. Both default to on. Turning off recording stops new collection, entries and reminders while preserving past pages. Turning off reminders alone keeps recording active. A hint appears at most once a day, only when Shuangling is visible, idle and free of manual control.
 
-After the date changes, a recorded day becomes a translated journal page. Add your own line, edit the current language, exclude a fragment, or carry a thought into a prefilled bookmark editor. Prefilled bookmarks still require Save. Your replies can be recalled on later pages. Return to a continuing bookmark, leave it for later, or mark it settled for now. Days without records do not acquire invented work.
+### Backup and restore
 
-Automatic recording and gentle hints have separate switches under **Memory settings**, both enabled by default. Turning recording off stops new collection, page generation and hints; existing pages remain readable. Turning only hints off keeps recording. At most one bubble appears per day, while the pet is visible, idle and free of manual control. It never opens a window automatically. A handled continuation rests for three days; settled or archived bookmarks are not prompted again.
+1. Save edits in the tools window. Go to **Settings → Advanced settings → Backup and restore**, choose **Export backup** and keep the JSON file in a private folder. Markdown exports are for reading. Restore requires a JSON backup.
+2. Select **Choose backup**. Review the entry and bookmark counts, date range and warnings. The preview expires in five minutes. Preview again if the underlying data changes.
+3. **Confirm restore** saves a local safety copy, then **replaces** the current tool data and the preferences covered by the backup. A running timer returns paused. Old notifications are skipped. The current usage selection stays in place if the backup specifies no chat or the selected chat is unavailable locally.
 
-Deleting a bookmark removes its derived journal quotes by default; the confirmation also offers to keep them. Editing or clearing an original reply updates its derived copies. Automatic prose is rebuilt; your edited prose is retained, with matching direct quotes replaced by “…” where necessary. Your own paraphrases and independent replies remain yours to edit. Old pages are never automatically deleted. At 365 pages, new collection/pages pause until you choose to delete pages. Everything stays local, without additional model requests or generation credits.
-
-### Ambient company and local data
-
-Quiet, Normal and Lively intervals are 45–90, 25–45 and 12–25 seconds from the previous gesture’s actual end. Finishing a complete idle clip may extend the interval slightly. Reading has a 180-second cooldown, glancing a 45-second cooldown and wing stretching a 120-second cooldown, all measured from the end. The same autonomous gesture never runs twice in succession. Eligible gestures have selection weights of 40% reading, 40% glancing and 20% wing stretching; gestures on cooldown are excluded.
-
-In the right-click **Settings** page, turn ambient company on/off and choose Quiet, Normal or Lively. Idle selection uses installed, accepted assets with intervals, cooldowns and user interaction taking priority. All 12 actions are available in 1.9.0, adding **Glance at light**, **Stretch wings** and **Read journal** to the original nine. Reading uses the accepted provisional 10-second version, with its pace adjusted locally from the existing sample rather than generating another video. Its book height and the page turning close to the face can still be refined. The counter reflects the accepted files actually installed. Hidden or closed pets are not reopened automatically.
-
-Manual thinking, checking and waiting selections randomly choose between the new and classic variants, with no more than two consecutive plays of one variant. This does not change the real task state. Dragging uses lift, continuous held-loop and set-down phases. An incoming task allows reading to stow the book naturally instead of jumping to another pose. Playback and decoding remain under refinement; zero dropped frames on every computer is not promised.
-
-Focus completion respects tasks and user control: while Codex is busy, Shuangling is hidden, dragged or manually controlled, the reminder does not take over the animation or reveal the pet. Expired reminders are not replayed afterwards.
-
-Timer state, journal reading/favorites/positions, bookmark text and timestamps stay in `windows/data/desk.json`, or `desk.json` in an explicitly overridden data directory. Ambient preferences stay in the existing preferences file. Exit the application before backing up or moving the whole data directory; do not replace a live state file.
-
-The tools do not scrape the clipboard, browser or conversations to create bookmarks. They require no API key, extra model calls or upload service. Private text you explicitly paste and save still goes into the local file. It is not an encrypted vault; inspect data before sharing it. The renderer has only fixed local capabilities and receives no endpoint credentials. See [BRIDGE](../BRIDGE.md#frost-desk-and-ambient-preferences) and [PRIVACY](PRIVACY.md).
+Quit Shuangling before manually moving the entire data directory. See [Privacy and local data](PRIVACY.md) and the [local interface reference](../BRIDGE.md#frost-desk-and-ambient-preferences) for backup coverage, quote removal and limits.

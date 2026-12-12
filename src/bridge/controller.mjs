@@ -1,5 +1,6 @@
 import { firstAnimation, naturalAnimation, quietDelay, ambientActions } from './natural-schedule.mjs';
 import { completionCaptions, statusCaption } from './captions.mjs';
+import { normalizeActionPreferences, preferredTaskVariant, recordTaskVariant } from '../lifecycle/action-preferences.mjs';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const terminal = new Set(['ended', 'failed', 'cancelled']);
 const readingTaskTargets = new Set(['idle', 'running', 'review', 'waiting', 'waving', 'jumping', 'failed']);
@@ -24,7 +25,7 @@ const initialInteraction = record => record?.kind === 'click' && record.phase ==
 
 /** Lease and playback receipts remain the upstream host's authority. */
 export class PetController {
-  constructor({ client, animationMap = {}, availableAnimations = [], ambientPreferences = {}, initialPaused = false, initialPreempted = false, onChange = () => {}, retryMs = 1800, startTimeoutMs = 5000, maxStartRetries = 3, interactionPollMs = 300, interactionProbeMs = 1500, surfaceReadyTimeoutMs = 12000, now = Date.now, sleepImpl = sleep, random = Math.random, getLanguage = () => 'zh-CN' }) {
+  constructor({ client, animationMap = {}, availableAnimations = [], availableVariantAnimations = [], ambientPreferences = {}, initialPaused = false, initialPreempted = false, onChange = () => {}, retryMs = 1800, startTimeoutMs = 5000, maxStartRetries = 3, interactionPollMs = 300, interactionProbeMs = 1500, surfaceReadyTimeoutMs = 12000, now = Date.now, sleepImpl = sleep, random = Math.random, getLanguage = () => 'zh-CN' }) {
     this.client = client;
     this.animations = { idle: 'idle', working: 'running', waiting: 'waiting', complete: ['waving', 'jumping'], interrupted: 'failed', unknown: 'idle', ...animationMap };
     this.onChange = onChange;
@@ -44,7 +45,10 @@ export class PetController {
     // director's random stream or persisting any additional user preference.
     this.completionCaptionIndex = 0;
     this.availableAnimations = [...availableAnimations];
-    this.ambient = { enabled: ambientPreferences.ambientEnabled !== false, frequency: ['quiet', 'normal', 'lively'].includes(ambientPreferences.ambientFrequency) ? ambientPreferences.ambientFrequency : 'normal' };
+    this.availableVariantAnimations = [...availableVariantAnimations];
+    this.actionPreferences = normalizeActionPreferences(ambientPreferences.actionPreferences);
+    this.variantHistory = new Map();
+    this.ambient = { enabled: ambientPreferences.ambientEnabled !== false, frequency: ['quiet', 'normal', 'lively'].includes(ambientPreferences.ambientFrequency) ? ambientPreferences.ambientFrequency : 'normal', preferences: this.actionPreferences.ambient };
     this.lastAmbientEnded = {};
     this.previousAmbient = null;
     this.cue = null;
@@ -95,7 +99,8 @@ export class PetController {
     this.kick();
   }
   setAmbientPreferences(preferences) {
-    this.ambient = { enabled: preferences.ambientEnabled !== false, frequency: ['quiet', 'normal', 'lively'].includes(preferences.ambientFrequency) ? preferences.ambientFrequency : 'normal' };
+    if (Object.hasOwn(preferences, 'actionPreferences')) this.actionPreferences = normalizeActionPreferences(preferences.actionPreferences);
+    this.ambient = { enabled: preferences.ambientEnabled !== false, frequency: ['quiet', 'normal', 'lively'].includes(preferences.ambientFrequency) ? preferences.ambientFrequency : 'normal', preferences: this.actionPreferences.ambient };
     this.changed();
   }
   /** A local notice never acquires control, changes task state, or unhides a pet. */
@@ -247,6 +252,10 @@ export class PetController {
     return false;
   }
   async one(name, generation, { observeInteraction = false, optionalCue = false, cueExpiresAt = Infinity } = {}) {
+    // Choose once for this requested playback, not again during accepted retries.
+    // Explicit classic/custom names bypass preference translation altogether.
+    name = preferredTaskVariant(name, this.actionPreferences.variants, this.variantHistory, this.availableVariantAnimations);
+    let variantRecorded = false;
     await this.lease();
     const boundary = await this.waitForPlaybackBoundary(generation, name);
     if (!boundary) return false;
@@ -272,6 +281,7 @@ export class PetController {
       await this.lease();
       const record = await this.client.playback(receipt.playbackId, optionalCue && this.activePlayback?.optionalCue ? { waitTimeoutMs: 0 } : name === 'reading' || readingReturn ? { waitTimeoutMs: readingReceiptWaitMs } : undefined);
       if (record?.status === 'playing' || record?.status === 'ended') {
+        if (!variantRecorded) { recordTaskVariant(this.variantHistory, name); variantRecorded = true; }
         readingReturn = null;
         if (this.activePlayback?.playbackId === receipt.playbackId) delete this.activePlayback.readingReturn;
         if (this.activePlayback?.playbackId === receipt.playbackId) delete this.activePlayback.optionalCue;

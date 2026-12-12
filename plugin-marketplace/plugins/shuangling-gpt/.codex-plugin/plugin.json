@@ -1,7 +1,7 @@
 {
   "name": "shuangling-gpt",
   "version": "1.9.2",
-  "description": "霜铃 GPT 桌宠：自然陪伴、专注计时、霜境手记、随 Codex 自动启停与任务用量面板。",
+  "description": "霜铃 GPT 是随 Codex 自动启停的 Windows 桌宠，支持任务联动、用量查看、动作点播、专注计时与本地手记。",
   "author": {
     "name": "Maxmillian"
   },
@@ -9,7 +9,7 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "霜铃 GPT",
-    "shortDescription": "随Codex启动的高清龙女桌宠与用量助手",
+    "shortDescription": "随 Codex 自动启停的 Windows 桌宠与用量助手",
     "category": "Productivity",
     "capabilities": [
       "Interactive",

@@ -13,7 +13,9 @@ import { CurrentAccountUsage } from './current-account.mjs';
 import { openNativeAccountClient } from './native-account-client.mjs';
 import { startSettings } from '../settings/server.mjs';
 import { createDeskService } from '../desk/service.mjs';
+import { createUserBackupService } from '../desk/user-backup.mjs';
 import { createMemoryReminders } from '../desk/reminders.mjs';
+import { createMemoryInteractionRecorder } from '../desk/interactions.mjs';
 import { acknowledgeDeskCommand } from '../desk/feedback.mjs';
 import { deliverFocusNotice } from '../desk/focus-notices.mjs';
 import { getLifecyclePreferences, getLifecycleSession, setLifecyclePreferences, markManualStop } from '../lifecycle/index.mjs';
@@ -38,7 +40,7 @@ export function currentCodexSessionStartedAt(session, now = Date.now()) {
   return times.length ? Math.min(...times) : null;
 }
 
-export async function startBridge({ projectRoot, dataDir = join(projectRoot, 'windows', 'data'), dshHome = join(dataDir, 'dsh-home'), threadId, defaultThreadId, codexHome = process.env.CODEX_HOME || join(homedir(), '.codex'), petId = 'shuangling', animationMap, initialPreempted = false, onShutdown = async () => {}, usageScope = 'thread', accountSource }) {
+export async function startBridge({ projectRoot, dataDir = join(projectRoot, 'windows', 'data'), dshHome = join(dataDir, 'dsh-home'), threadId, defaultThreadId, codexHome = process.env.CODEX_HOME || join(homedir(), '.codex'), petId = 'shuangling', animationMap, actionLibrary = [], initialPreempted = false, onShutdown = async () => {}, usageScope = 'thread', accountSource }) {
   await mkdir(dataDir, { recursive: true });
   const configPath = join(dataDir, 'bridge-config.json');
   const runtimePath = join(dataDir, 'bridge-runtime.json');
@@ -65,6 +67,7 @@ export async function startBridge({ projectRoot, dataDir = join(projectRoot, 'wi
   let settings;
   let desk;
   let memoryReminders;
+  let memoryInteractions;
   let deskIssue = null;
   let closed = false;
   let changing = Promise.resolve();
@@ -91,7 +94,8 @@ export async function startBridge({ projectRoot, dataDir = join(projectRoot, 'wi
   const availableAnimations = [];
   let acceptedMedia = new Set();
   try {
-    const metadata = JSON.parse(await readFile(join(projectRoot, 'reports', 'windows-assets.json'), 'utf8'));
+    const metadata = JSON.parse(await readFile(join(projectRoot, 'reports', 'windows-assets.json'), 'utf8')
+      .catch(error => error.code === 'ENOENT' ? readFile(join(projectRoot, 'provenance', 'windows-assets.json'), 'utf8') : Promise.reject(error)));
     acceptedMedia = new Set((Array.isArray(metadata.animations) ? metadata.animations : [])
       .filter(row => typeof row?.name === 'string' && /^[a-f0-9]{64}$/.test(row.webmSha256 ?? ''))
       .map(row => row.name));
@@ -99,9 +103,15 @@ export async function startBridge({ projectRoot, dataDir = join(projectRoot, 'wi
   for (const name of ['idle', 'running', 'review', 'waiting', 'waving', 'jumping', 'failed', 'running-left', 'running-right', 'reading', 'looking-around', 'stretching-wings']) {
     try { if (acceptedMedia.has(name) && (await stat(join(projectRoot, 'windows', 'assets', 'shuangling', `${name}.webm`))).size > 1024) availableAnimations.push(name); } catch { /* Unaccepted or missing media is never offered to the director. */ }
   }
+  // These reviewed, manual-only clips must not enter the ambient lottery,
+  // interaction variants or task controller. The panel receives names only.
+  const menuAnimations = [...availableAnimations, ...actionLibrary.map(row => row.name)];
   // Install existing user priority before any watcher or lease can start.
-  const controller = new PetController({ client, animationMap, availableAnimations,
-    initialPaused: config.paused, initialPreempted, getLanguage });
+  const availableVariantAnimations=[];
+  for(const name of ['running-classic','review-classic','waiting-classic']){try{if(acceptedMedia.has(name)&&(await stat(join(projectRoot,'windows','assets','shuangling',name+'.webm'))).size>1024)availableVariantAnimations.push(name);}catch{}}
+  const controller = new PetController({ client, animationMap, availableAnimations, availableVariantAnimations,
+    initialPaused: config.paused, initialPreempted, getLanguage,
+    onChange: snapshot => { if (!closed) void memoryInteractions?.observe(snapshot.interaction); } });
   async function persist() {
     const temp = `${configPath}.${process.pid}.tmp`;
     await writeFile(temp, JSON.stringify(config, null, 2), { mode: 0o600 });
@@ -114,6 +124,7 @@ export async function startBridge({ projectRoot, dataDir = join(projectRoot, 'wi
   try { desk = await createDeskService({ dataDir, onNotice: notice => deliverFocusNotice(notice, { desk, controller,
     getLanguage }) }); }
   catch { deskIssue = 'desk-storage-unavailable'; }
+  if (desk) memoryInteractions = createMemoryInteractionRecorder({ record: event => desk.recordInteraction(event) });
   if (desk) memoryReminders = createMemoryReminders({ desk, controller,
     getLanguage });
   await accountUsage.start();
@@ -125,8 +136,23 @@ export async function startBridge({ projectRoot, dataDir = join(projectRoot, 'wi
   });
   await watcher.start();
   await persist();
+  let preferenceLane=Promise.resolve();
+  const mutate=operation=>{const result=preferenceLane.then(operation,operation);preferenceLane=result.catch(()=>{});return result;};
+  const savePreferences=async input=>{const preferences=await setLifecyclePreferences({projectRoot,dataDir},input);languageRevision++;language=preferences.language;controller.setAmbientPreferences(preferences);return preferences;};
+  const saveUsage=async id=>{if(id!==null)return usageSelection.choose(id);await usageSelectionStore.clear();usageSelection.selectedThreadId=null;return {ok:true,threadId:null};};
+  const backups=desk?createUserBackupService({desk,dataDir,getPreferences:()=>getLifecyclePreferences({projectRoot,dataDir}),setPreferences:savePreferences,getUsageThreadId:()=>usageSelection.selectedThreadId,setUsageThreadId:saveUsage,canRestoreUsage:async id=>{try{
+    const choices=await usageSelection.navigationReader.listThreads({limit:200});
+    if(!choices.some(choice=>choice.threadId===id)&&id!==(usageSelection.selectedThreadId||config.threadId))return false;
+    const found=await usageSelection.navigationReader.resolveThread(id);return found?.status==='available'&&found.threadId===id;
+  }catch{return false;}}}):null;
   settings = await startSettings({
-    getState: () => ({ status: { ...status }, control: controller.snapshot(), availableAnimations: [...availableAnimations], defaultUsageThreadId: config.threadId, usageThreadId: usageSelection.selectedThreadId || config.threadId }),
+    exportDeskMarkdown: input=>desk?desk.exportMarkdown(input):Promise.reject(Object.assign(new Error('desk-unavailable'),{reason:'desk-unavailable'})),
+    getBackup:()=>mutate(()=>backups?backups.exportBackup():Promise.reject(Object.assign(new Error('desk-unavailable'),{reason:'desk-unavailable'}))),
+    previewBackup:input=>mutate(()=>backups?backups.previewBackup(input):Promise.reject(Object.assign(new Error('desk-unavailable'),{reason:'desk-unavailable'}))),
+    restoreBackup:input=>mutate(()=>backups?backups.restoreBackup(input):Promise.reject(Object.assign(new Error('desk-unavailable'),{reason:'desk-unavailable'}))),
+    getState: () => ({ status: { ...status }, control: controller.snapshot(), availableAnimations: [...menuAnimations],
+      ...(actionLibrary.length ? { actionLibrary } : {}),
+      defaultUsageThreadId: config.threadId, usageThreadId: usageSelection.selectedThreadId || config.threadId }),
     getDesk: () => desk ? desk.snapshot() : { ok: false, error: deskIssue ?? 'desk-unavailable' },
     deskCommand: async input => {
       if (!desk) throw Object.assign(new Error('desk-unavailable'), { reason: 'desk-unavailable' });
@@ -138,7 +164,7 @@ export async function startBridge({ projectRoot, dataDir = join(projectRoot, 'wi
     },
     getUsage: () => usageView.snapshot(),
     getAccountUsage: () => usageView.readAccount(),
-    setUsageTarget: input => usageSelection.choose(input.threadId),
+    setUsageTarget: input => mutate(()=>saveUsage(input.threadId)),
     getThreads: () => listThreads(codexHome),
     update: input => {
       const operation = async () => {
@@ -167,13 +193,7 @@ export async function startBridge({ projectRoot, dataDir = join(projectRoot, 'wi
       if (revision === languageRevision) language = preferences.language;
       return preferences;
     },
-    setPreferences: async input => {
-      const preferences = await setLifecyclePreferences({ projectRoot, dataDir }, input);
-      languageRevision++;
-      language = preferences.language;
-      controller.setAmbientPreferences(preferences);
-      return preferences;
-    },
+    setPreferences: input => mutate(()=>savePreferences(input)),
     setAppearance: input => {
       const operation = () => input?.live === true
         ? client.updateAppearanceLive(input)
@@ -194,7 +214,7 @@ export async function startBridge({ projectRoot, dataDir = join(projectRoot, 'wi
     closed = true;
     // A private tool-file write failure must never prevent the pet, watcher,
     // account transport or local settings server from shutting down.
-    for (const finish of [() => memoryReminders?.close(), () => watcher?.close(), () => desk?.close(), () => accountUsage.close(),
+    for (const finish of [() => memoryInteractions?.close(), () => memoryReminders?.close(), () => watcher?.close(), () => desk?.close(), () => accountUsage.close(),
       () => controller.close(), () => settings?.close()]) {
       try { await finish(); } catch { /* Continue the remaining independent cleanup. */ }
     }

@@ -6,7 +6,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
-import { validatePackagedAnimationInventory } from './portable-media-inventory.mjs';
+import { inspectPackagedActionLibrary, validatePackagedAnimationInventory } from './portable-media-inventory.mjs';
 
 // This opt-in smoke check never installs a plugin/task or uses a real Codex home.
 // Its private state stays under release/validation; it does not clean up files.
@@ -120,6 +120,9 @@ try {
   const assets = JSON.parse(await readFile(join(packageRoot, 'reports', 'windows-assets.json'), 'utf8'));
   const packageOutlineContract = await import(pathToFileURL(join(packageRoot, 'windows', 'outline-contract.mjs')));
   const { names: animationNames, legacyContract } = validatePackagedAnimationInventory(assets, packageOutlineContract);
+  const library = await inspectPackagedActionLibrary(packageRoot, packageOutlineContract);
+  for (const path of library.files) assert.ok(paths.has(path), 'Missing action library manifest entry: ' + path);
+  const libraryNames = library.profiles.map(profile => profile.name);
   const runtimeAssets = join(dataDir, 'dsh-home', 'dsh-pet', 'main-animation', 'webm');
   await mkdir(runtimeAssets, { recursive: true });
   for (const animation of assets.animations) {
@@ -146,16 +149,29 @@ try {
   assert.equal(state.status.scope, 'codex');
   assert.equal(state.defaultUsageThreadId, null);
   assert.equal(state.usageThreadId, null);
+  if (libraryNames.length) {
+    // The new clips are not hard-linked above. Verify the real launcher's
+    // installation, including the profiles it exposes to the manual menu.
+    assert.deepEqual(state.actionLibrary, library.profiles);
+    const menu = [...packageOutlineContract.CORE_ANIMATIONS, ...packageOutlineContract.AMBIENT_ANIMATIONS]
+      .filter(name => animationNames.includes(name)).concat(libraryNames);
+    assert.deepEqual([...state.availableAnimations].sort(), menu.sort());
+    for (const profile of library.profiles) {
+      assert.equal(await sha256(join(runtimeAssets, profile.name + '.webm')), profile.webmSha256);
+    }
+    report.checks.actionLibrary = { passed: true, libraryCount: libraryNames.length, menuCount: menu.length };
+  }
   await request(settingsBase, '/api/settings', settingsToken, { paused: true }, 'x-shuangling-token');
   report.checks.isolatedStartup = { passed: true, globalActivityScope: true, unboundFirstLaunch: true };
   const denied = await fetch(nativeBase + '/dsh-pet-7340/interaction?pet=shuangling&surface=desktop', { headers: { 'x-dsh-pet-token': 'invalid' }, signal: AbortSignal.timeout(2500) });
   assert.equal(denied.status, 403);
-  for (const animation of assets.animations) {
-    const response = await fetch(nativeBase + '/dsh-pet-7340/thumb/main/' + animation.name + '.webm', { method: 'HEAD', signal: AbortSignal.timeout(2500) });
+  const resourceNames = [...animationNames, ...libraryNames];
+  for (const name of resourceNames) {
+    const response = await fetch(nativeBase + '/dsh-pet-7340/thumb/main/' + name + '.webm', { method: 'HEAD', signal: AbortSignal.timeout(2500) });
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type'), /video\/webm/);
   }
-  report.checks.nativeApiAndAnimationResources = { passed: true, resourceCount: animationNames.length, legacyOutlineContract: legacyContract, invalidCapabilityDenied: true };
+  report.checks.nativeApiAndAnimationResources = { passed: true, resourceCount: resourceNames.length, legacyOutlineContract: legacyContract, invalidCapabilityDenied: true };
   await runNode([launcher, 'start']);
   const same = await json(lockFile);
   assert.equal(same.pid, managerIdentity.pid); assert.equal(same.instanceId, managerIdentity.instanceId);

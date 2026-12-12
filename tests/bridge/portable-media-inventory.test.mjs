@@ -2,12 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { CORE_ANIMATIONS, AMBIENT_ANIMATIONS, MANUAL_VARIANTS, DRAG_ANIMATIONS } from '../../windows/outline-contract.mjs';
-import { validatePackagedAnimationInventory } from '../../tools/portable-media-inventory.mjs';
+import * as contract from '../../windows/outline-contract.mjs';
+import library from '../../vendor/dsh-pet/runtime/electron-helper/shuangling-action-library.cjs';
+import { inspectPackagedActionLibrary, validatePackagedAnimationInventory } from '../../tools/portable-media-inventory.mjs';
 
+const { CORE_ANIMATIONS, AMBIENT_ANIMATIONS, MANUAL_VARIANTS, DRAG_ANIMATIONS } = contract;
 const metadata = names => ({ animations: names.map(name => ({ name })) });
 const oldContract = { verifyOutlineAssetContract() {} };
 const newContract = { ...oldContract, CORE_ANIMATIONS, AMBIENT_ANIMATIONS };
@@ -15,11 +19,18 @@ const variantContract = { ...newContract, MANUAL_VARIANTS };
 const dragContract = { ...variantContract, DRAG_ANIMATIONS };
 const run = promisify(execFile);
 
-test('portable plan includes all current media and rejects an incomplete drag capability without building a package', async t => {
+test('source checkout contains the ten reviewed manual clips with their exact registered hashes', async () => {
+  const inventory = await inspectPackagedActionLibrary(fileURLToPath(new URL('../../', import.meta.url)), contract);
+  assert.equal(inventory.profiles.length, 10);
+  assert.deepEqual(inventory.profiles.map(row => row.name), library.LIBRARY_ANIMATIONS);
+});
+
+test('portable plan includes both inventories and rejects incomplete or altered media without building a package', async t => {
   const root = await mkdtemp(join(tmpdir(), 'shuangling-package-plan-'));
   t.after(() => rm(root, { recursive: true, force: true }));
-  for (const dir of ['tools/licenses', 'windows', 'reports', 'vendor/dsh-pet']) await mkdir(join(root, dir), { recursive: true });
-  for (const file of ['tools/package-windows.mjs', 'tools/portable-media-inventory.mjs', 'windows/outline-contract.mjs']) {
+  const helper = 'vendor/dsh-pet/runtime/electron-helper';
+  for (const dir of ['tools/licenses', 'windows/assets/shuangling', 'reports', helper]) await mkdir(join(root, dir), { recursive: true });
+  for (const file of ['tools/package-windows.mjs', 'tools/portable-media-inventory.mjs', 'windows/outline-contract.mjs', helper + '/shuangling-action-library.cjs']) {
     await copyFile(new URL('../../' + file, import.meta.url), join(root, file));
   }
   await writeFile(join(root, 'package.json'), JSON.stringify({ version: '1.9.0', type: 'module' }));
@@ -28,14 +39,35 @@ test('portable plan includes all current media and rejects an incomplete drag ca
   const assets = JSON.parse(await readFile(new URL('../../reports/windows-assets.json', import.meta.url), 'utf8'));
   const manifest = join(root, 'reports/windows-assets.json');
   await writeFile(manifest, JSON.stringify(assets));
-  const result = JSON.parse((await run(process.execPath, [join(root, 'tools/package-windows.mjs'), '--plan'], { windowsHide: true })).stdout);
-  const expected = [...CORE_ANIMATIONS, ...AMBIENT_ANIMATIONS, ...MANUAL_VARIANTS, ...DRAG_ANIMATIONS];
-  assert.equal(assets.animations.length, expected.length);
+  // A package predating the library needs neither a registry nor additional files.
+  assert.deepEqual((await inspectPackagedActionLibrary(root, dragContract)).files, []);
+  await assert.rejects(inspectPackagedActionLibrary(root, contract), /Missing action library/);
+  const registry = join(root, 'windows/action-library.json');
+  const bytes = Buffer.alloc(2048, 7);
+  const webmSha256 = createHash('sha256').update(bytes).digest('hex');
+  const rows = library.LIBRARY_ANIMATIONS.map(name => ({ name, webmSha256, frames: 192, fps: 24, durationMs: 8000 }));
+  const asset = name => join(root, 'windows/assets/shuangling', name + '.webm');
+  for (const row of rows) await writeFile(asset(row.name), bytes);
+  for (const invalid of [rows.slice(1), [rows[1], ...rows.slice(1)], [...rows, { ...rows[0], name: '../unknown' }]]) {
+    await writeFile(registry, JSON.stringify({ animations: invalid }));
+    await assert.rejects(inspectPackagedActionLibrary(root, contract), /action library inventory/);
+  }
+  await writeFile(registry, JSON.stringify({ animations: rows }));
+  await assert.rejects(inspectPackagedActionLibrary(root, dragContract), /launcher contract/);
+  const plan = () => run(process.execPath, [join(root, 'tools/package-windows.mjs'), '--plan'], { windowsHide: true });
+  const result = JSON.parse((await plan()).stdout);
+  const baseline = [...CORE_ANIMATIONS, ...AMBIENT_ANIMATIONS, ...MANUAL_VARIANTS, ...DRAG_ANIMATIONS];
+  assert.equal(assets.animations.length, baseline.length);
+  const expected = [...baseline, ...library.LIBRARY_ANIMATIONS];
+  assert.ok(result.sourceFiles.includes('windows/action-library.json'));
   assert.deepEqual(result.sourceFiles.filter(file => file.endsWith('.webm')).sort(), expected.map(name => `windows/assets/shuangling/${name}.webm`).sort());
   await assert.rejects(stat(join(root, 'release')), { code: 'ENOENT' });
+  await writeFile(asset(rows[0].name), Buffer.alloc(bytes.length, 8));
+  await assert.rejects(plan(), error => /media identity mismatch: frost-swing/.test(error.stderr));
+  await writeFile(asset(rows[0].name), bytes);
   assets.animations = assets.animations.filter(row => row.name !== 'drag-lower');
   await writeFile(manifest, JSON.stringify(assets));
-  await assert.rejects(run(process.execPath, [join(root, 'tools/package-windows.mjs'), '--plan'], { windowsHide: true }), error => /inventory/.test(error.stderr));
+  await assert.rejects(plan(), error => /inventory/.test(error.stderr));
   await assert.rejects(stat(join(root, 'release')), { code: 'ENOENT' });
 });
 

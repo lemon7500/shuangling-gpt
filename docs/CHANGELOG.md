@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · main
+
+- **简体中文**　新增十个手动点播动作，菜单扩展到 22 项。新增角色命名、动作偏好、日常随记、回看和本地备份恢复。原有 18 份动画文件保持不变。
+- **繁體中文**　新增十個手動點播動作，選單擴充至 22 項。加入角色命名、動作偏好、日常隨記、回顧及本機備份與還原。原有 18 份動畫檔案保持不變。
+- **English** · Ten new on-demand clips bring the menu to 22 actions. Companion names, action preferences, journal moments, review and local backup and restore are available on main. The 18 original clips are unchanged.
+
 ## 1.9.2 — Compact captions and long-notice layout (2026-11-05)
 
 ### 简体中文
@@ -67,7 +73,7 @@ See the [trilingual release notes](releases/v1.9.1.md) for installation, migrati
 - Add a separate three-language focus timer and journal/bookmark window. Focus and breaks always start manually; closing the window keeps time, while sleep or full exit pauses it for explicit resumption.
 - Include six immediately readable character stories, saved favorites and reading position, and user-written local bookmarks with editing, pinning and archiving. No automatic conversation or clipboard extraction.
 - Add **Our days together**, with locally assembled dated pages from confirmed turn endings, completed focus sessions and explicitly marked bookmarks. Replies, editable prose and continue-next-time bookmarks retain their links across days and restarts. Recording and gentle hints have separate switches; no conversation bodies, external text service or extra model request are used.
-- Schedule accepted reading, glancing and wing-stretch clips only during confirmed idle time, with weighted selection, end-based cooldowns and no consecutive repetition. Quiet/normal/lively preferences never clear pause, hide or manual takeover. All 12 actions are available. Reading uses the accepted provisional 10-second version, retimed locally from the existing sample without another video-generation call; book height and page-to-face clearance remain details for later refinement.
+- Schedule accepted reading, glancing and wing-stretch clips only during confirmed idle time, with weighted selection, end-based cooldowns and no consecutive repetition. Quiet/normal/lively preferences never clear pause, hide or manual takeover. All 12 actions are available. The reading animation lasts 10 seconds.
 - Recognize the standalone host's verified `main` media route for Shuangling, preserving the original canonical route and rejecting unrelated pets or custom media. Apply measured transparent-background cleanup before outlining; the native audit now requires that trusted cleanup path to be active rather than treating playback alone as a visual pass.
 - Adopt reviewed native-24-fps thinking, checking and waiting clips and the improved waving candidate. Retain classic variants for randomized manual playback, capped at two consecutive plays of one variant. Preserve the accepted idle artwork, use the subsequently accepted local left/right run repairs, and trim the jump's excess near-apex hold without interpolating or blending frames.
 - Add lift, continuous held-loop and set-down drag phases. Keep readable snowflakes while removing detached point-like decoration, with effect bounds tied to the character. Preserve natural neutral-pose entry/return and reject stale playback generations instead of dissolving between incompatible poses.

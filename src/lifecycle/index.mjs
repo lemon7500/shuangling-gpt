@@ -5,7 +5,8 @@ import { homedir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { emptyLifecycleState, OBSERVER_FRESH_MS } from './state.mjs';
-import { normalizeLanguage, normalizeAmbientFrequency, validPreferences } from './preferences.mjs';
+import { normalizeLanguage, normalizeAmbientFrequency, normalizeCompanionName, validPreferences } from './preferences.mjs';
+import { normalizeActionPreferences, mergeActionPreferences } from './action-preferences.mjs';
 
 export { reconcileLifecycleTick, emptyLifecycleState, markStartFailure } from './state.mjs';
 export const readJson = async file => { try { return JSON.parse(await readFile(file, 'utf8')); } catch { return null; } };
@@ -83,8 +84,8 @@ export async function getLifecyclePreferences(options) {
   const [preference, heartbeat, task, state, enabled] = await Promise.all([readJson(p.preferences), readJson(p.heartbeat), readJson(p.task), getLifecycleSession(options), pluginEnabled(options)]);
   const observerRunning = Number.isFinite(heartbeat?.observedAt) && Date.now() - heartbeat.observedAt < OBSERVER_FRESH_MS && heartbeat.detectorAvailable === true;
   const autoLaunch = preference?.autoLaunch !== false;
-  return { autoLaunch, language: normalizeLanguage(preference?.language), ambientEnabled: preference?.ambientEnabled !== false,
-    ambientFrequency: normalizeAmbientFrequency(preference?.ambientFrequency), lifecycle: { available: autoLaunch && observerRunning && task?.installed === true && task?.enabled === true && enabled,
+  return { autoLaunch, language: normalizeLanguage(preference?.language), companionName: normalizeCompanionName(preference?.companionName) ?? '', ambientEnabled: preference?.ambientEnabled !== false,
+    ambientFrequency: normalizeAmbientFrequency(preference?.ambientFrequency), actionPreferences: normalizeActionPreferences(preference?.actionPreferences), lifecycle: { available: autoLaunch && observerRunning && task?.installed === true && task?.enabled === true && enabled,
     observerRunning, taskInstalled: task?.installed === true, taskEnabled: task?.enabled === true, reason: !autoLaunch ? 'disabled' : !enabled ? 'plugin-disabled' : !observerRunning ? 'observer-not-ready' : !task?.installed || !task?.enabled ? 'login-task-not-ready' : null,
     lastObservedAt: heartbeat?.observedAt ? new Date(heartbeat.observedAt).toISOString() : null,
     windowCount: heartbeat?.windowCount ?? null, sessionActive: state.active, suppressed: state.manualSuppressed, pluginEnabled: enabled } };
@@ -97,7 +98,13 @@ async function runTask(options, action) {
 }
 export async function setLifecyclePreferences(options, input) {
   if (!validPreferences(input)) throw new Error(Object.hasOwn(input ?? {}, 'autoLaunch') ? 'invalid-auto-launch' : 'invalid-preferences');
-  await withLifecycleLock(options, async p => atomicJson(p.preferences, { ...await readJson(p.preferences), ...input }));
+  const changes = Object.hasOwn(input, 'companionName') ? { ...input, companionName: normalizeCompanionName(input.companionName) } : input;
+  await withLifecycleLock(options, async p => {
+    const saved = await readJson(p.preferences);
+    const next = { ...saved, ...changes };
+    if (Object.hasOwn(input, 'actionPreferences')) next.actionPreferences = mergeActionPreferences(saved?.actionPreferences, input.actionPreferences);
+    await atomicJson(p.preferences, next);
+  });
   if (!Object.hasOwn(input, 'autoLaunch')) return getLifecyclePreferences(options);
   try { await runTask(options, input.autoLaunch ? 'install' : 'disable'); } catch (error) {
     const p = lifecyclePaths(options); await atomicJson(p.task, { ...await readJson(p.task), error: 'login-task-unavailable', checkedAt: new Date().toISOString() });

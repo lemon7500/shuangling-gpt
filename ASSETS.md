@@ -1,59 +1,84 @@
-# 美术素材 / 美術素材 / Artwork
+# 美术素材与字体 / 美術素材與字型 / Artwork and fonts
+
+[简体中文](#简体中文) · [繁體中文](#繁體中文) · [English](#english)
 
 ## 简体中文
 
-初始参考图原作者为 B 站 [@ZipZipPipe](https://space.bilibili.com/4168597)。本项目基于该参考图，通过 AI 图像／视频辅助制作和本地逐帧处理，改编制作霜铃的 Q 版形象与桌宠动画。原始参考设定图、历史候选和生成服务的工具代码不在本次公开仓库中。
+**角色原始参考图** · B 站 [@ZipZipPipe](https://space.bilibili.com/4168597)。霜铃 GPT 的 Q 版形象与桌宠动画基于该参考图改编，采用 AI 辅助图像与视频制作，并在本地逐帧处理。公开仓库不含原始设定图、未采用的候选素材或生成服务的工具代码。
 
-针对本项目关于 Q 版改编、动画制作及在 GitHub 免费公开分享的申请，原作者回复如下（由项目维护者提供）：
+### 使用范围
 
-> 非商业用途随意
+本项目获准在**非商业范围**内进行 Q 版改编、动画制作及 GitHub 免费公开分享，持续保留原作者署名。霜铃桌宠可供非商业下载、运行、学习和参考。商用须另行取得相关权利人的许可。
 
-本项目依据该回复，在非商业范围内制作和免费分享霜铃桌宠，供下载、运行、学习和参考，并持续保留原作者署名。涉及商业用途时，须另行取得相关权利人的许可。
+原画及既有设计的权利仍归相应权利人所有。署名不代表原作者参与开发或为项目背书。本说明不转移权利，也不扩大原许可范围。
 
-原画及相关既有设计的权利仍归相应权利人所有。该许可不转移这些权利；署名及许可不代表原作者参与开发或为项目背书。本说明不授予超出原作者许可范围的素材使用权。
+新增代码和文档采用 [MIT 许可证](LICENSE)，第三方代码遵循各自许可。角色形象、头像、动画及截图和预览中的美术内容均不在代码 MIT 许可范围内。美术使用条件不改变代码许可。详见[署名与许可](NOTICE.md)。
 
-新增代码和文档继续采用根目录的 [MIT 许可证](LICENSE)，第三方代码遵循各自许可证。角色形象、头像、动画及预览中的美术内容**不纳入代码 MIT 的授权范围**；美术的非商业使用范围不改变代码的 MIT 许可。
+### 动画与预览
+
+| 版本 | 动作菜单 | WebM 文件 | 构成 |
+| --- | ---: | ---: | --- |
+| Windows v1.9.2 | 12 | 18 | 12 项基础动作、3 段经典变体、3 段拖拽动画 |
+| 主分支，素材齐全时 | 22 | 28 | 保留原有 18 份文件，新增 10 项手动点播动作 |
+
+- [动画目录](windows/assets/shuangling) · [基础素材校验清单](reports/windows-assets.json) · [新增动作校验清单](windows/action-library.json)。经典变体和拖拽阶段共用已有交互入口。
+- 「翻看见闻」由 8 秒、192 帧的 H3 素材经本地运动补帧与透明抠像处理，成片为 10 秒、240 帧。
+- [面板头像](vendor/dsh-pet/runtime/electron-helper/panel-avatar.png)及[演示素材](docs/media/README.md)沿用上述美术条款。面板截图使用演示数据。历史预览对应各自的录制版本，当前动作以实际安装的素材为准。
+
+### 字体
+
+提示与短标签使用 LXGW 的 **霞鹜文楷 1.530**。随附未经修改的 `LXGWWenKai-Regular.ttf`、版权声明和完整 [SIL Open Font License 1.1](vendor/dsh-pet/runtime/electron-helper/fonts/wenkai/OFL.txt)。[来源与文件校验](vendor/dsh-pet/runtime/electron-helper/fonts/wenkai/README.md)提供版本信息。旧版小赖字库原文件及其[独立许可证](vendor/dsh-pet/runtime/electron-helper/fonts/OFL.txt)保留，界面不再加载。字体遵循各自许可，不受角色美术的非商业条款约束，不安装到系统或单独销售。
 
 ## 繁體中文
 
-初始參考圖原作者為 B 站 [@ZipZipPipe](https://space.bilibili.com/4168597)。本專案基於該參考圖，透過 AI 圖像／影片輔助製作與本機逐格處理，改編製作霜鈴的 Q 版形象與桌寵動畫。原始參考設定圖、歷史候選及生成服務的工具程式碼不在此次公開倉庫中。
+**角色原始參考圖** · B 站 [@ZipZipPipe](https://space.bilibili.com/4168597)。霜鈴 GPT 的 Q 版形象與桌寵動畫依此參考圖改編，採用 AI 輔助圖像與影片製作，並在本機逐格處理。公開儲存庫不含原始設定圖、未採用的候選素材或生成服務的工具程式碼。
 
-針對本專案關於 Q 版改編、動畫製作及在 GitHub 免費公開分享的申請，原作者回覆如下（由專案維護者提供，保留簡體原文）：
+### 使用範圍
 
-> 非商业用途随意
+本專案獲准在**非商業範圍**內進行 Q 版改編、動畫製作及 GitHub 免費公開分享，持續保留原作者署名。霜鈴桌寵可供非商業下載、執行、學習與參考。商用須另行取得相關權利人的許可。
 
-本專案依據此回覆，在非商業範圍內製作與免費分享霜鈴桌寵，供下載、執行、學習與參考，並持續保留原作者署名。涉及商業用途時，須另行取得相關權利人的許可。
+原畫及既有設計的權利仍歸相應權利人所有。署名不代表原作者參與開發或為專案背書。本說明不移轉權利，也不擴大原授權範圍。
 
-原畫及相關既有設計的權利仍歸相應權利人所有。此許可不移轉這些權利；署名及許可不代表原作者參與開發或為專案背書。本說明不授予超出原作者許可範圍的素材使用權。
+新增程式碼與文件採用 [MIT 授權](LICENSE)，第三方程式碼遵循各自授權。角色形象、頭像、動畫及截圖和預覽中的美術內容均不在程式碼 MIT 授權範圍內。美術使用條件不改變程式碼授權。詳見[署名與授權](NOTICE.md)。
 
-新增程式碼與文件繼續採用根目錄的 [MIT 授權](LICENSE)，第三方程式碼遵循各自授權。角色形象、頭像、動畫及預覽中的美術內容**不納入程式碼 MIT 的授權範圍**；美術的非商業使用範圍不改變程式碼的 MIT 授權。
+### 動畫與預覽
+
+| 版本 | 動作選單 | WebM 檔案 | 內容 |
+| --- | ---: | ---: | --- |
+| Windows v1.9.2 | 12 | 18 | 12 項基本動作、3 段經典變體、3 段拖曳動畫 |
+| 主分支，素材齊全時 | 22 | 28 | 保留原有 18 份檔案，新增 10 項手動點播動作 |
+
+- [動畫目錄](windows/assets/shuangling) · [基本素材驗證清單](reports/windows-assets.json) · [新增動作驗證清單](windows/action-library.json)。經典變體和拖曳階段沿用既有的操作方式。
+- 「翻看見聞」由 8 秒、192 格的 H3 素材在本機進行運動補幀及去背，成片為 10 秒、240 格。
+- [面板頭像](vendor/dsh-pet/runtime/electron-helper/panel-avatar.png)及[示範素材](docs/media/README.md)沿用上述美術條款。面板截圖使用示範資料。歷史預覽對應各自的錄製版本，目前動作以實際安裝的素材為準。
+
+### 字型
+
+提示與短標籤使用 LXGW 的 **霞鶩文楷 1.530**。隨附未經修改的 `LXGWWenKai-Regular.ttf`、著作權聲明與完整 [SIL Open Font License 1.1](vendor/dsh-pet/runtime/electron-helper/fonts/wenkai/OFL.txt)。[來源與檔案驗證](vendor/dsh-pet/runtime/electron-helper/fonts/wenkai/README.md)提供版本資訊。舊版小賴字庫原檔及其[獨立授權](vendor/dsh-pet/runtime/electron-helper/fonts/OFL.txt)保留，介面不再載入。字型遵循各自授權，不受角色美術的非商業條款約束，不安裝至系統或單獨販售。
 
 ## English
 
-The original reference artwork is by Bilibili [@ZipZipPipe](https://space.bilibili.com/4168597). This project adapts that reference into Shuangling's chibi design and desktop animations using AI-assisted image/video production and local frame processing. The original reference sheet, historical candidates and generation-service tool code are not redistributed in this repository.
+**Original reference artwork** · [@ZipZipPipe on Bilibili](https://space.bilibili.com/4168597). Shuangling GPT adapts this reference into a chibi character and desktop animations using AI-assisted image and video production and local frame processing. The public repository excludes the original character sheet, unused candidates and generation-service tooling.
 
-In response to this project's request for chibi adaptation, animation production and free public sharing on GitHub, the original artist replied as follows, according to the reply supplied by the project maintainer:
+### Scope of use
 
-> 非商业用途随意
+Permission covers this project's **noncommercial** chibi adaptation, animation production and free public sharing on GitHub with continued credit to the artist. You may download and run the companion for noncommercial use, study and reference. Commercial use requires separate permission from the relevant rights holders.
 
-English translation: "You may use it freely for non-commercial purposes."
+Rights to the original artwork and existing designs remain with their respective holders. Credit does not imply participation in development or endorsement. This notice transfers no rights and grants no permissions beyond the original scope.
 
-The project relies on this reply to create and freely share Shuangling for non-commercial use, including downloading, running, learning and reference, while retaining the original artist's credit. Commercial use requires separate permission from the relevant rights holders.
+The project's code and documentation use the [MIT license](LICENSE). Third-party code retains its own licenses. The MIT grant excludes the character design, avatar, animations and artwork in screenshots and previews. The artwork terms leave the code license unchanged. See [Credits and notices](NOTICE.md).
 
-Rights in the original artwork and existing designs remain with their respective rights holders. This permission does not transfer those rights or imply the artist's participation or endorsement. This notice grants no artwork rights beyond the scope of the artist's permission.
+### Animations and previews
 
-New code and documentation remain under the root [MIT license](LICENSE); third-party code retains its own licenses. The character design, avatar, animations and artwork in previews are **excluded from the code's MIT grant**. The artwork's non-commercial scope does not change the MIT license for code.
+| Version | Menu actions | WebM files | Contents |
+| --- | ---: | ---: | --- |
+| Windows v1.9.2 | 12 | 18 | 12 base actions, 3 classic variants and 3 drag clips |
+| Main branch with all assets installed | 22 | 28 | All 18 existing files plus 10 on-demand actions |
 
-## Included media / 公开素材 / 公開素材
+- [Animation directory](windows/assets/shuangling) · [Base asset checksums](reports/windows-assets.json) · [Additional action checksums](windows/action-library.json). Variants and drag stages share existing controls.
+- **Read journal** uses an eight-second, 192-frame H3 clip. Local motion interpolation and background removal produced the ten-second, 240-frame transparent animation.
+- The [panel avatar](vendor/dsh-pet/runtime/electron-helper/panel-avatar.png) and artwork in [previews](docs/media/README.md) follow the same terms. Panel screenshots use sample data. Historical previews reflect the version captured. Available actions depend on the installed assets.
 
-Application media in v1.9.0: `windows/assets/shuangling/*.webm`; avatar: `vendor/dsh-pet/runtime/electron-helper/panel-avatar.png`. The action menu offers 12 accepted actions. The 18 media files also include three manual alternatives and three internal drag clips. The provisional 10-second `reading` animation reuses the accepted H3 sample: its original 8 seconds / 192 frames were locally retimed with motion-compensated intermediate frames to 10 seconds / 240 frames, then keyed to transparency. It is not a new 10-second AI generation. Only accepted clips belong in the application media directory and `reports/windows-assets.json`. This release includes the accepted local run and jump repairs; idle retains its accepted original bytes. Media identities are recorded by hashes in `reports/`; publication normalizes metadata paths and recomputes their integrity binding.
+### Fonts
 
-README animation GIFs under `docs/media/` retain the published v1.8.4 clips; the historical `panel-overview.png`, `panel-actions.png` and `panel-settings.png` also retain the former v1.8.4 panel and its nine-action layout. The current homepage instead uses the unmodified `panel-v191.zh-CN.png`, `panel-v191.zh-TW.png` and `panel-v191.en.png` captures of the v1.9.1 static action panel, with WenKai, updated icons and 12 actions. Panel captures use synthetic demonstration data, not personal chats or account usage. The historical GIFs do not preview later animation replacements. The character artwork in all GIFs and screenshots follows the same artwork notice above; the font retains its separate OFL-1.1 license. See [preview sources](docs/media/README.md).
-
-## 随附字体 / 隨附字型 / Bundled font
-
-提示与短标签使用 LXGW 的 **霞鹜文楷 / LXGW WenKai 1.530**，保留作者发布的 `LXGWWenKai-Regular.ttf` 原版文件、版权与完整 [SIL Open Font License 1.1](vendor/dsh-pet/runtime/electron-helper/fonts/wenkai/OFL.txt)。此字体可依其独立许可随软件嵌入与分发，不适用上文角色美术的非商业限制；不安装到系统，也不单独售卖。来源与文件校验见[文楷随附说明](vendor/dsh-pet/runtime/electron-helper/fonts/wenkai/README.md)。旧版小赖字库原文件及其[独立许可证](vendor/dsh-pet/runtime/electron-helper/fonts/OFL.txt)保留，界面不再加载。
-
-提示與短標籤使用 LXGW 的 **霞鶩文楷 / LXGW WenKai 1.530**，保留作者發布的 `LXGWWenKai-Regular.ttf` 原版檔案、著作權與完整 [OFL-1.1 授權](vendor/dsh-pet/runtime/electron-helper/fonts/wenkai/OFL.txt)。字型依其獨立許可隨軟體提供，不適用角色美術的非商業限制，不安裝至系統亦不單獨販售。來源與檔案校驗見[文楷隨附說明](vendor/dsh-pet/runtime/electron-helper/fonts/wenkai/README.md)。舊版小賴字庫原檔及其[獨立授權](vendor/dsh-pet/runtime/electron-helper/fonts/OFL.txt)保留，介面不再載入。
-
-Captions and short labels use **LXGW WenKai 1.530** by LXGW. The author's original `LXGWWenKai-Regular.ttf` is bundled unmodified with its copyright notices and full [OFL-1.1 license](vendor/dsh-pet/runtime/electron-helper/fonts/wenkai/OFL.txt). The font retains its independent license; the character artwork's noncommercial terms do not replace it. It is not installed as a system font or sold separately. See [WenKai provenance and notices](vendor/dsh-pet/runtime/electron-helper/fonts/wenkai/README.md). The previous Xiaolai font file and its [separate license](vendor/dsh-pet/runtime/electron-helper/fonts/OFL.txt) are retained, but the interface no longer loads that font.
+Captions and short labels use **LXGW WenKai 1.530** by LXGW. The unmodified `LXGWWenKai-Regular.ttf` ships with its copyright notice and the full [SIL Open Font License 1.1](vendor/dsh-pet/runtime/electron-helper/fonts/wenkai/OFL.txt). See [font sources and checksums](vendor/dsh-pet/runtime/electron-helper/fonts/wenkai/README.md). The previous Xiaolai font file and its [separate license](vendor/dsh-pet/runtime/electron-helper/fonts/OFL.txt) remain in the distribution. The interface no longer loads Xiaolai. Each font retains its own license independently of the artwork terms. Neither font is installed system-wide or sold separately.

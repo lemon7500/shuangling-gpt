@@ -1,4 +1,9 @@
-// Pure inventory check shared by release smoke validation and its unit tests.
+import { createHash } from 'node:crypto';
+import { lstat, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import library from '../vendor/dsh-pet/runtime/electron-helper/shuangling-action-library.cjs';
+
+// Inventory checks shared by packaging, release smoke validation and their tests.
 // v1.8 packages export only verifyOutlineAssetContract; they remain valid with
 // exactly the original nine clips. New packages publish their optional set.
 const LEGACY_CORE = Object.freeze(['idle', 'running-right', 'running-left', 'waving', 'jumping', 'failed', 'waiting', 'running', 'review']);
@@ -25,4 +30,35 @@ export function validatePackagedAnimationInventory(assets, contract) {
     names.every(name => [...core, ...ambient, ...manual, ...drag].includes(name)) &&
     (dragCount === 0 || dragCount === KNOWN_DRAG.length), 'Accepted animation inventory does not match the package contract.');
   return { names: [...names], legacyContract: legacy };
+}
+
+// The launcher tolerates individual add-ons missing on a user's machine.
+// A distribution must ship every reviewed clip or fail before creating a ZIP.
+export async function inspectPackagedActionLibrary(root, contract) {
+  const path = 'windows/action-library.json';
+  const file = join(root, path);
+  const info = await lstat(file).catch(error => {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  });
+  // Pre-library releases, including v1.9.2, have neither the API nor a registry.
+  if (!info && contract.prepareActionLibrary === undefined) return { profiles: [], files: [], registrySha256: null };
+  requireValue(info?.isFile() && typeof contract.prepareActionLibrary === 'function', 'Missing action library registry or launcher contract.');
+  const bytes = await readFile(file);
+  const registry = JSON.parse(bytes.toString('utf8'));
+  const names = library.LIBRARY_ANIMATIONS;
+  const rows = registry?.animations;
+  requireValue(Array.isArray(rows) && rows.length === names.length &&
+    names.every(name => rows.some(row => row?.name === name)), 'Invalid action library inventory.');
+  const profiles = contract.prepareActionLibrary({ registry, assetDirectory: join(root, 'windows/assets/shuangling') });
+  for (const name of names) {
+    const row = rows.find(row => row.name === name);
+    requireValue(profiles.some(profile => profile.name === name && profile.webmSha256 === row.webmSha256),
+      'Action library media identity mismatch: ' + name);
+  }
+  return {
+    profiles,
+    files: [path, ...names.map(name => `windows/assets/shuangling/${name}.webm`)],
+    registrySha256: createHash('sha256').update(bytes).digest('hex'),
+  };
 }
